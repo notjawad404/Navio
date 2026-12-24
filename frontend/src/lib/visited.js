@@ -11,6 +11,14 @@ function load(tripId) {
   }
 }
 
+export function clearVisited(tripId) {
+  try {
+    localStorage.removeItem(storageKey(tripId))
+  } catch {
+    // Blocked storage has nothing to clear
+  }
+}
+
 // Visited stops are remembered in this browser, keyed by day and venue
 export function useVisited(tripId) {
   const [visited, setVisited] = useState(() => load(tripId))

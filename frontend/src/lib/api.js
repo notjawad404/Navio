@@ -8,6 +8,8 @@ async function request(method, path, body) {
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
     credentials: 'include',
+    // Lets a delete finish when it is sent as the tab closes
+    keepalive: method === 'DELETE',
     ...(body !== undefined && !isForm && { headers: { 'Content-Type': 'application/json' } }),
     ...(body !== undefined && { body: isForm ? body : JSON.stringify(body) }),
   })

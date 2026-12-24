@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { tripsService } from '../lib/trips'
+import { clearVisited } from '../lib/visited'
 
 // How long a deleted trip can be brought back before the delete is sent
 const UNDO_MS  = 5000
@@ -181,12 +182,23 @@ export default function TripsPage() {
       .finally(()  => setLoading(false))
   }, [])
 
-  // A delete that never got undone still has to go out when the page closes
-  useEffect(() => () => {
-    const pending = pendingRef.current
-    if (!pending) return
-    clearTimeout(pending.timer)
-    tripsService.remove(pending.trip.tripId).catch(() => {})
+  // A delete that never got undone still has to go out when the page or tab closes
+  useEffect(() => {
+    const sendPending = () => {
+      const pending = pendingRef.current
+      if (!pending) return
+      clearTimeout(pending.timer)
+      pendingRef.current = null
+      setToast(null)
+      clearVisited(pending.trip.tripId)
+      tripsService.remove(pending.trip.tripId).catch(() => {})
+    }
+
+    window.addEventListener('pagehide', sendPending)
+    return () => {
+      window.removeEventListener('pagehide', sendPending)
+      sendPending()
+    }
   }, [])
 
   useEffect(() => {
@@ -207,10 +219,12 @@ export default function TripsPage() {
   }, [trips, tab, sort])
 
   const commit = trip =>
-    tripsService.remove(trip.tripId).catch(err => {
-      setTrips(prev => [...prev, trip])
-      setToast({ text: err.message || `Could not delete "${trip.name}".` })
-    })
+    tripsService.remove(trip.tripId)
+      .then(() => clearVisited(trip.tripId))
+      .catch(err => {
+        setTrips(prev => [...prev, trip])
+        setToast({ text: err.message || `Could not delete "${trip.name}".` })
+      })
 
   const flush = () => {
     const pending = pendingRef.current
@@ -257,6 +271,21 @@ export default function TripsPage() {
     )
   }
 
+  const toastBar = toast && (
+    <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 animate-fade-in items-center gap-4 rounded-[14px] bg-indigo-950 py-2.75 pl-4.5 pr-3 text-[13.5px] text-white shadow-xl shadow-indigo-950/25">
+      <span className="max-w-[60vw] truncate">{toast.text}</span>
+      {toast.trip && (
+        <button
+          type="button"
+          onClick={undoDelete}
+          className="shrink-0 cursor-pointer rounded-[9px] bg-white/15 px-3 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-white/25"
+        >
+          Undo
+        </button>
+      )}
+    </div>
+  )
+
   if (trips.length === 0) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
@@ -271,6 +300,7 @@ export default function TripsPage() {
         >
           Plan your first trip
         </Link>
+        {toastBar}
       </div>
     )
   }
@@ -369,20 +399,7 @@ export default function TripsPage() {
         </div>
       )}
 
-      {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 animate-fade-in items-center gap-4 rounded-[14px] bg-indigo-950 py-2.75 pl-4.5 pr-3 text-[13.5px] text-white shadow-xl shadow-indigo-950/25">
-          <span className="max-w-[60vw] truncate">{toast.text}</span>
-          {toast.trip && (
-            <button
-              type="button"
-              onClick={undoDelete}
-              className="shrink-0 cursor-pointer rounded-[9px] bg-white/15 px-3 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-white/25"
-            >
-              Undo
-            </button>
-          )}
-        </div>
-      )}
+      {toastBar}
     </div>
   )
 }
