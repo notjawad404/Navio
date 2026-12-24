@@ -1,13 +1,6 @@
 import { useState } from 'react'
-import { confirmResetPassword } from 'aws-amplify/auth'
-
-const passwordRules = [
-  { label: 'At least 8 characters', test: (p) => p.length >= 8 },
-  { label: 'One uppercase letter',  test: (p) => /[A-Z]/.test(p) },
-  { label: 'One lowercase letter',  test: (p) => /[a-z]/.test(p) },
-  { label: 'One number',            test: (p) => /[0-9]/.test(p) },
-  { label: 'One special character', test: (p) => /[^A-Za-z0-9]/.test(p) },
-]
+import { api } from '../../lib/api'
+import { passwordRules } from '../../lib/password'
 
 const inputCls =
   'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 pr-10 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100'
@@ -53,7 +46,7 @@ export default function NewPassword({ email, code, onSuccess }) {
     if (form.password !== form.confirmPassword) { setError('Passwords do not match.'); return }
     setLoading(true)
     try {
-      await confirmResetPassword({ username: email, confirmationCode: code, newPassword: form.password })
+      await api.post('/auth/reset-password', { email, code, password: form.password })
       onSuccess()
     } catch (err) {
       setError(err.message)

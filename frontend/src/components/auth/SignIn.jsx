@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { signIn } from 'aws-amplify/auth'
+import { api } from '../../lib/api'
 
 const inputCls =
   'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100'
@@ -15,7 +15,7 @@ function ErrorBanner({ message }) {
   )
 }
 
-export default function SignIn({ onSuccess, onForgotPassword }) {
+export default function SignIn({ onSuccess, onForgotPassword, onUnconfirmed }) {
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -27,10 +27,11 @@ export default function SignIn({ onSuccess, onForgotPassword }) {
     setError('')
     setLoading(true)
     try {
-      await signIn({ username: form.email, password: form.password })
+      await api.post('/auth/login', form)
       onSuccess()
     } catch (err) {
-      setError(err.message)
+      if (err.code === 'EMAIL_NOT_VERIFIED') onUnconfirmed(form.email)
+      else setError(err.message)
     } finally {
       setLoading(false)
     }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { resetPassword } from 'aws-amplify/auth'
+import { api } from '../../lib/api'
 
 const RESEND_COOLDOWN = 60
 
@@ -47,7 +47,7 @@ export default function ResetCode({ email, onVerified, onChangeEmail }) {
     setResendSending(true)
     setError('')
     try {
-      await resetPassword({ username: email })
+      await api.post('/auth/forgot-password', { email })
       startCountdown()
     } catch (err) {
       setError(err.message)

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { resetPassword } from 'aws-amplify/auth'
+import { api } from '../../lib/api'
 
 const inputCls =
   'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100'
@@ -25,7 +25,7 @@ export default function ForgotPassword({ onCodeSent, onBack }) {
     setError('')
     setLoading(true)
     try {
-      await resetPassword({ username: email })
+      await api.post('/auth/forgot-password', { email })
       onCodeSent(email)
     } catch (err) {
       setError(err.message)
