@@ -38,12 +38,12 @@ export class VerifyEmailDto extends EmailDto {
   @Transform(trim)
   @Matches(/^\d{6}$/, { message: 'Enter the 6-digit code' })
   code: string;
-}
 
-export class ResetPasswordDto extends VerifyEmailDto {
   @Matches(PASSWORD_PATTERN, { message: PASSWORD_MESSAGE })
   password: string;
 }
+
+export class ResetPasswordDto extends VerifyEmailDto {}
 
 export class ChangePasswordDto {
   // Absent when a Google-only account sets its first password

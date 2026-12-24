@@ -94,6 +94,7 @@ export async function createUser(t: TestApp, email: string) {
   await post(t, '/auth/verify-email', {
     email,
     code: t.codes.get(`verify:${email}`),
+    password: PASSWORD,
   }).expect(204);
   return signIn(t, email);
 }

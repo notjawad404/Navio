@@ -14,7 +14,7 @@ function ErrorBanner({ message }) {
   )
 }
 
-export default function ConfirmSignUp({ email, onSuccess, onChangeEmail }) {
+export default function ConfirmSignUp({ email, password, onSuccess, onChangeEmail }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -41,7 +41,7 @@ export default function ConfirmSignUp({ email, onSuccess, onChangeEmail }) {
     setError('')
     setLoading(true)
     try {
-      await api.post('/auth/verify-email', { email, code })
+      await api.post('/auth/verify-email', { email, code, password })
       onSuccess()
     } catch (err) {
       setError(err.message)
