@@ -1,28 +1,25 @@
-import { fetchAuthSession } from 'aws-amplify/auth'
+const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
 
-const BASE_URL = import.meta.env.VITE_API_URL
-
-async function getAuthHeaders() {
-  const session = await fetchAuthSession()
-  const token = session.tokens?.accessToken?.toString()
-  return {
-    'Content-Type': 'application/json',
-    ...(token && { Authorization: `Bearer ${token}` }),
-  }
-}
+export const googleLoginUrl = `${BASE_URL}/auth/google`
 
 async function request(method, path, body) {
-  const headers = await getAuthHeaders()
+  const isForm = body instanceof FormData
 
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
-    headers,
-    ...(body !== undefined && { body: JSON.stringify(body) }),
+    credentials: 'include',
+    ...(body !== undefined && !isForm && { headers: { 'Content-Type': 'application/json' } }),
+    ...(body !== undefined && { body: isForm ? body : JSON.stringify(body) }),
   })
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: res.statusText }))
-    throw new Error(error.message || `Request failed with status ${res.status}`)
+    // Validation errors come back as a list of messages
+    const message = Array.isArray(error.message) ? error.message.join('. ') : error.message
+    throw Object.assign(new Error(message || `Request failed with status ${res.status}`), {
+      status: res.status,
+      code: error.code,
+    })
   }
 
   const text = await res.text()
@@ -33,5 +30,6 @@ export const api = {
   get:    (path)        => request('GET',    path),
   post:   (path, body)  => request('POST',   path, body),
   put:    (path, body)  => request('PUT',    path, body),
+  patch:  (path, body)  => request('PATCH',  path, body),
   delete: (path)        => request('DELETE', path),
 }

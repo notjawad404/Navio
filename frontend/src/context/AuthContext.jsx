@@ -1,21 +1,16 @@
 import { createContext, useContext, useState, useEffect } from 'react'
-import { getCurrentUser, fetchUserAttributes, signOut as amplifySignOut } from 'aws-amplify/auth'
+import { api } from '../lib/api'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser]         = useState(null)
   const [userAttrs, setUserAttrs] = useState(null)
   const [checking, setChecking] = useState(true)
 
   const loadUser = async () => {
     try {
-      const u     = await getCurrentUser()
-      const attrs = await fetchUserAttributes()
-      setUser(u)
-      setUserAttrs(attrs)
+      setUserAttrs(await api.get('/auth/me'))
     } catch {
-      setUser(null)
       setUserAttrs(null)
     } finally {
       setChecking(false)
@@ -25,13 +20,12 @@ export function AuthProvider({ children }) {
   useEffect(() => { loadUser() }, [])
 
   const signOut = async () => {
-    await amplifySignOut()
-    setUser(null)
+    await api.post('/auth/logout')
     setUserAttrs(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, userAttrs, checking, signOut, reload: loadUser }}>
+    <AuthContext.Provider value={{ user: userAttrs, userAttrs, checking, signOut, reload: loadUser }}>
       {children}
     </AuthContext.Provider>
   )
