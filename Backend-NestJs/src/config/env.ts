@@ -13,5 +13,9 @@ export function validateEnv(env: Record<string, unknown>) {
       `JWT_SECRET must be at least ${MIN_SECRET_LENGTH} characters`,
     );
   }
+  const plansPerDay = env.AI_PLANS_PER_DAY as string | undefined;
+  if (plansPerDay && !/^\d+$/.test(plansPerDay)) {
+    throw new Error('AI_PLANS_PER_DAY must be a whole number');
+  }
   return env;
 }

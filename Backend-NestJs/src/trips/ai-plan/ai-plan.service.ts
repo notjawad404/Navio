@@ -4,6 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Trip } from '../trip.schema.js';
 import { buildPrompt, parsePlan, PLAN_SCHEMA } from './plan-prompt.js';
+import { PlanUsageService } from './plan-usage.service.js';
 
 const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -26,6 +27,7 @@ export class AiPlanService implements OnModuleInit {
   constructor(
     @InjectModel(Trip.name) private readonly trips: Model<Trip>,
     private readonly config: ConfigService,
+    private readonly usage: PlanUsageService,
   ) {}
 
   // Assumes a single API instance: plans die with the process, so "generating" at boot means interrupted
@@ -41,31 +43,35 @@ export class AiPlanService implements OnModuleInit {
     );
   }
 
-  async start(tripId: string) {
+  async start(userId: string, tripId: string) {
     const now = Date.now();
+    const notGenerating = {
+      tripId,
+      $or: [
+        { aiPlanStatus: { $ne: 'generating' } },
+        { aiPlanStartedAt: { $lt: new Date(now - STALE_AFTER_MS) } },
+      ],
+    };
 
-    // Conditional so a double-click can't start two workers for the same trip
-    const claimed = await this.trips.findOneAndUpdate(
-      {
-        tripId,
-        $or: [
-          { aiPlanStatus: { $ne: 'generating' } },
-          { aiPlanStartedAt: { $lt: new Date(now - STALE_AFTER_MS) } },
-        ],
-      },
-      {
+    if (await this.trips.exists(notGenerating)) {
+      const usageId = await this.usage.take(userId);
+
+      // Conditional so a double-click can't start two workers for the same trip
+      const claimed = await this.trips.findOneAndUpdate(notGenerating, {
         $set: { aiPlanStatus: 'generating', aiPlanStartedAt: new Date(now) },
         $unset: { aiPlanError: 1 },
-      },
-    );
+      });
 
-    if (claimed) void this.generate(tripId);
-    else this.logger.log(`Plan already generating for trip: ${tripId}`);
+      if (claimed) void this.generate(tripId, usageId);
+      else await this.usage.giveBack(usageId);
+    } else {
+      this.logger.log(`Plan already generating for trip: ${tripId}`);
+    }
 
     return { tripId, status: 'generating' };
   }
 
-  private async generate(tripId: string) {
+  private async generate(tripId: string, usageId: string) {
     try {
       const trip = await this.trips.findOne({ tripId }).lean();
       if (!trip) return;
@@ -74,6 +80,7 @@ export class AiPlanService implements OnModuleInit {
 
       const raw = await this.callGemini(buildPrompt(trip));
       if (!raw) {
+        await this.usage.giveBack(usageId);
         await this.markFailed(
           tripId,
           "We couldn't generate your itinerary right now. Please try again in a moment.",
