@@ -4,7 +4,7 @@ Navio is an AI travel planner that turns a destination and your preferences into
 
 While the plan generates in the background, Navio shows a guide to the destination with photos, key facts and practical details. Finished trips are saved to your account, where you can follow each day on a timeline and interactive map and tick off the stops you've visited.
 
-Navio is built with React on the frontend and serverless AWS services on the backend, with Amazon Cognito handling accounts and sign-in.
+Navio is built with React on the frontend and a NestJS API with MongoDB on the backend. The API handles accounts itself, with email and password or Google sign-in.
 
 ## Features
 
@@ -51,9 +51,10 @@ While a plan generates, Navio shows information about the destination from Wikip
 ### Accounts and profile
 
 - Email sign-up with a verification code, sign-in and sign-out
+- Continue with Google, linked to an existing account with the same email
 - Forgot-password flow using an emailed reset code
-- Update your name, change your email with code verification, and change your password
-- Upload a profile photo
+- Update your name and change or set your password
+- Upload a profile photo (up to 2 MB)
 
 ## Tools and technologies
 
@@ -66,19 +67,17 @@ While a plan generates, Navio shows information about the destination from Wikip
 | [Vite 8](https://vite.dev) | Dev server and builds |
 | [Tailwind CSS 4](https://tailwindcss.com) | Styling |
 | [Leaflet](https://leafletjs.com) and [React Leaflet](https://react-leaflet.js.org) | Interactive maps |
-| [AWS Amplify 6](https://docs.amplify.aws) | Cognito authentication client |
 | [ESLint](https://eslint.org) | Linting |
 
-### Backend and cloud
+### Backend
 
 | Tool | Used for |
 |---|---|
-| AWS Lambda (Node.js) | API functions and background plan generation |
-| Amazon API Gateway (HTTP API) | API routing and JWT authorization |
-| Amazon Cognito | User accounts and tokens |
-| Amazon DynamoDB | Trip, place and review data |
-| Amazon S3 | Profile photo storage through presigned upload URLs |
-| AWS SDK for JavaScript v3 | DynamoDB, S3 and Lambda access |
+| [NestJS 12](https://nestjs.com) | API and background plan generation |
+| [MongoDB](https://www.mongodb.com) and [Mongoose](https://mongoosejs.com) | Users, trips, places, reviews and profile photos |
+| [Passport](https://www.passportjs.org) | Google OAuth and JWT session cookie |
+| [Nodemailer](https://nodemailer.com) | Verification and password reset emails |
+| [Vitest](https://vitest.dev) and Supertest | End-to-end API tests |
 
 ### External services
 
@@ -90,15 +89,6 @@ While a plan generates, Navio shows information about the destination from Wikip
 | [Unsplash](https://unsplash.com) | Destination photos on the landing and home pages |
 | [Google Fonts](https://fonts.google.com) | Bricolage Grotesque and Instrument Sans |
 
-### Developer tooling
-
-| Tool | Used for |
-|---|---|
-| AWS CLI | Uploading Lambda code |
-| archiver | Zipping functions for deployment |
-| chokidar | Redeploying functions when files change |
-| Express, dotenv and nodemon | Minimal local server with a health check |
-
 ## Project structure
 
 ```
@@ -106,39 +96,49 @@ Navio/
 ├── frontend/
 │   └── src/
 │       ├── components/     # Auth screens, layout, itinerary and map UI
-│       ├── config/         # Amplify configuration
 │       ├── context/        # Authentication state
 │       ├── lib/            # API client and service modules
 │       └── pages/          # Landing, home, plan, trips, trip detail, profile
-└── backend/
-    ├── functions/          # One folder per Lambda function
-    │   ├── navio-ai-plan/
-    │   ├── navio-places/
-    │   ├── navio-reviews/
-    │   ├── navio-share/
-    │   ├── navio-trips/
-    │   └── navio-upload/
-    ├── src/index.js        # Local Express server (GET /health only)
-    ├── deploy.js           # Zip and upload Lambda functions
-    └── watch.js            # Redeploy functions on file change
+├── Backend-NestJs/
+│   ├── src/
+│   │   ├── auth/           # Email + password, Google, session cookie
+│   │   ├── users/          # Profile and avatar
+│   │   ├── trips/          # Trips and AI plan generation
+│   │   ├── places/
+│   │   └── reviews/
+│   └── test/               # End-to-end tests
+└── backend/                # Previous AWS Lambda backend, no longer used by the frontend
 ```
 
 ## API
 
-| Method | Path | Description |
-|---|---|---|
-| GET | `/trips` | List the signed-in user's trips |
-| POST | `/trips` | Create a trip |
-| GET | `/trips/{tripId}` | Get a trip |
-| PUT | `/trips/{tripId}` | Update a trip |
-| DELETE | `/trips/{tripId}` | Delete a trip |
-| POST | `/trips/{tripId}/ai-plan` | Start plan generation (returns `202`) |
-| POST | `/trips/{tripId}/places` | Add a place to a trip |
-| POST | `/trips/{tripId}/reviews` | Add a review to a trip |
-| GET | `/trips/{tripId}/share` | Get a share URL for a trip |
-| POST | `/upload-url` | Get a presigned S3 URL for an image upload |
+Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 
-The frontend starts generation with `POST /trips/{tripId}/ai-plan`, then polls `GET /trips/{tripId}` every 3 seconds until `aiPlanStatus` is `ready` or `failed`.
+| Method | Path | Session | Description |
+|---|---|---|---|
+| GET | `/api/health` | – | Health check |
+| POST | `/api/auth/register` | – | Create an account (multipart, optional `file` photo) |
+| POST | `/api/auth/verify-email` | – | Confirm the emailed code |
+| POST | `/api/auth/resend-verification` | – | Send a new code |
+| POST | `/api/auth/login` | – | Sign in |
+| POST | `/api/auth/forgot-password` | – | Email a reset code |
+| POST | `/api/auth/reset-password` | – | Set a new password with the code |
+| POST | `/api/auth/change-password` | Yes | Change or set the password |
+| GET | `/api/auth/google` | – | Start Google sign-in |
+| GET | `/api/auth/google/callback` | – | Google redirects here |
+| GET | `/api/auth/me` | Yes | Current profile |
+| POST | `/api/auth/logout` | – | Sign out |
+| PATCH | `/api/users/me` | Yes | Update name |
+| POST | `/api/users/me/avatar` | Yes | Upload a profile photo |
+| GET | `/api/users/{id}/avatar` | – | Get a profile photo |
+| GET, POST | `/api/trips` | Yes | List or create trips |
+| GET, PUT, DELETE | `/api/trips/{tripId}` | Yes | Get, update or delete a trip |
+| POST | `/api/trips/{tripId}/ai-plan` | Yes | Start plan generation (returns `202`) |
+| POST | `/api/trips/{tripId}/places` | Yes | Add a place to a trip |
+| POST | `/api/trips/{tripId}/reviews` | Yes | Add a review to a trip |
+| GET | `/api/trips/{tripId}/share` | Yes | Get a share URL for a trip |
+
+The frontend starts generation with `POST /api/trips/{tripId}/ai-plan`, then polls `GET /api/trips/{tripId}` every 3 seconds until `aiPlanStatus` is `ready` or `failed`.
 
 The places, reviews and share endpoints are API-only and aren't used by the web app. The web app also has no page at the `/share/{tripId}` URL that the share endpoint returns.
 
@@ -146,65 +146,42 @@ The places, reviews and share endpoints are API-only and aren't used by the web 
 
 ### Prerequisites
 
-- Node.js and npm
-- An AWS account and the AWS CLI, configured with `aws configure`
+- Node.js 22 or newer and npm
+- MongoDB, either a local server or a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
 - A Google Gemini API key
+- Optional locally: a Google OAuth client and an SMTP account
 
-### AWS resources
-
-This repository has no infrastructure-as-code, so create these resources in your AWS account first. The deploy script only uploads code to Lambda functions that already exist.
-
-- **Cognito:** a user pool with email sign-in and an app client without a client secret
-- **DynamoDB tables:**
-
-  | Table | Partition key | Global secondary index |
-  |---|---|---|
-  | Trips | `tripId` (String) | `userId-index` on `userId` (String) |
-  | Places | `placeId` (String) | None |
-  | Reviews | `reviewId` (String) | None |
-
-- **S3:** a bucket for profile photos, with public read access to `profile-images/*` and CORS that allows `PUT` from your frontend's origin
-- **Lambda:** the six functions under `backend/functions/`, using the same names as their folders. The functions need the following permissions and settings:
-  - Access to the DynamoDB tables and the S3 bucket
-  - `navio-ai-plan` must be allowed to invoke itself, and its timeout should be 540 seconds to fit its 8-minute generation budget
-- **API Gateway:** an HTTP API with the routes above, using payload format 2.0 and a Cognito JWT authorizer. Every route except `/upload-url` must use the authorizer, because those functions read the user ID from the token.
-
-### Lambda environment variables
-
-| Variable | Functions | Value |
-|---|---|---|
-| `TRIPS_TABLE` | `navio-trips`, `navio-ai-plan`, `navio-places`, `navio-reviews`, `navio-share` | Trips table name |
-| `PLACES_TABLE` | `navio-places` | Places table name |
-| `REVIEWS_TABLE` | `navio-reviews` | Reviews table name |
-| `GEMINI_API_KEY` | `navio-ai-plan` | Gemini API key |
-| `FRONTEND_URL` | `navio-share` | Base URL used in share links |
-| `S3_BUCKET` | `navio-upload` | Bucket name |
-| `S3_REGION` | `navio-upload` | Bucket region |
-
-### Deploy the backend
+To run MongoDB with Docker:
 
 ```bash
-cd backend
-npm install
-
-npm run deploy                  # deploy all functions
-npm run deploy -- navio-trips   # deploy one function
-npm run watch                   # redeploy on file change
+docker run -d --name navio-mongo -p 27017:27017 -v navio-mongo:/data/db mongo:7
 ```
 
-The target region is set to `ap-southeast-1` in `deploy.js` and `watch.js`.
+### Run the API
+
+```bash
+cd Backend-NestJs
+npm install
+cp .env.example .env
+npm run start:dev
+```
+
+Fill in `.env` before starting:
+
+| Variable | Required | Value |
+|---|---|---|
+| `MONGODB_URI` | Yes | MongoDB connection string |
+| `JWT_SECRET` | Yes | Random string of at least 32 characters |
+| `FRONTEND_URL` | Yes | Frontend origin, used for redirects, share links and CORS |
+| `GEMINI_API_KEY` | For AI plans | Gemini API key |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | For Google sign-in | OAuth client credentials |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | In production | Without `SMTP_HOST`, codes are printed in the API console |
+| `COOKIE_SECURE` | In production | `true` when served over HTTPS |
+| `TRUST_PROXY` | In production | Number of proxies in front of the API |
+
+The Google OAuth client's redirect URI is `http://localhost:5173/api/auth/google/callback`, on the frontend's port, because the callback goes through the dev proxy.
 
 ### Run the frontend
-
-Create `frontend/.env`:
-
-```env
-VITE_COGNITO_USER_POOL_ID=your_user_pool_id
-VITE_COGNITO_CLIENT_ID=your_app_client_id
-VITE_API_URL=https://your_api_id.execute-api.your_region.amazonaws.com
-```
-
-Then start the dev server:
 
 ```bash
 cd frontend
@@ -212,7 +189,31 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). The Lambda functions set `Access-Control-Allow-Origin` to this address, so running from another origin means changing the `CORS` constant in each function.
+Open [http://localhost:5173](http://localhost:5173). Vite forwards `/api` to the API on port 3000, so no `.env` is needed.
+
+### Run the API tests
+
+The tests need a MongoDB server and create their own temporary databases on it. Set `TEST_MONGODB_SERVER` if it isn't at `mongodb://localhost:27017`.
+
+```bash
+cd Backend-NestJs
+npm run test:e2e
+```
+
+### Deploy
+
+Host the API on a server that keeps running, such as Render, Railway or Fly.io. Plans are generated inside the API process, so a serverless platform would interrupt them.
+
+The frontend must reach the API on its own origin for the session cookie to work. On Vercel, add this `vercel.json` to the project's root directory:
+
+```json
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://YOUR-API-HOST/api/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
+```
 
 ### Frontend scripts
 
