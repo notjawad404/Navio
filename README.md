@@ -18,6 +18,7 @@ Navio is built with React on the frontend and a NestJS API with MongoDB on the b
 - Each plan includes a trip summary, a theme and neighbourhood for every day, daily and general tips, and an estimated cost
 - Generation runs in the background, so you can leave the page and the plan keeps building
 - If a Gemini model fails or times out, the next model in the list is tried
+- Each user can generate 10 plans a day by default, resetting at midnight UTC. Attempts where no model answers don't count
 
 ### Destination spelling check
 
@@ -133,7 +134,7 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | GET | `/api/users/{id}/avatar` | – | Get a profile photo |
 | GET, POST | `/api/trips` | Yes | List or create trips |
 | GET, PUT, DELETE | `/api/trips/{tripId}` | Yes | Get, update or delete a trip |
-| POST | `/api/trips/{tripId}/ai-plan` | Yes | Start plan generation (returns `202`) |
+| POST | `/api/trips/{tripId}/ai-plan` | Yes | Start plan generation (returns `202`, or `429` past the daily limit) |
 | POST | `/api/trips/{tripId}/places` | Yes | Add a place to a trip |
 | POST | `/api/trips/{tripId}/reviews` | Yes | Add a review to a trip |
 | GET | `/api/trips/{tripId}/share` | Yes | Get a share URL for a trip |
@@ -174,6 +175,7 @@ Fill in `.env` before starting:
 | `JWT_SECRET` | Yes | Random string of at least 32 characters |
 | `FRONTEND_URL` | Yes | Frontend origin, used for redirects, share links and CORS |
 | `GEMINI_API_KEY` | For AI plans | Gemini API key |
+| `AI_PLANS_PER_DAY` | No | AI plans each user can generate per day, 10 by default |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | For Google sign-in | OAuth client credentials |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | In production | Without `SMTP_HOST`, codes are printed in the API console |
 | `COOKIE_SECURE` | In production | `true` when served over HTTPS |

@@ -65,7 +65,7 @@ export class TripsController {
     @Param('tripId') tripId: string,
   ) {
     await this.trips.findOwned(user.id, tripId);
-    return this.aiPlan.start(tripId);
+    return this.aiPlan.start(user.id, tripId);
   }
 
   @Get(':tripId/share')
