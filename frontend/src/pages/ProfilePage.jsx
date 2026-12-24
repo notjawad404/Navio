@@ -1,15 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
-import { updateUserAttributes, confirmUserAttribute, updatePassword } from 'aws-amplify/auth'
 import { useAuth } from '../context/AuthContext'
-import { uploadProfileImage } from '../lib/upload'
-
-const passwordRules = [
-  { label: 'At least 8 characters', test: (p) => p.length >= 8 },
-  { label: 'One uppercase letter',  test: (p) => /[A-Z]/.test(p) },
-  { label: 'One lowercase letter',  test: (p) => /[a-z]/.test(p) },
-  { label: 'One number',            test: (p) => /[0-9]/.test(p) },
-  { label: 'One special character', test: (p) => /[^A-Za-z0-9]/.test(p) },
-]
+import { api } from '../lib/api'
+import { passwordRules } from '../lib/password'
+import { PHOTO_TYPES, uploadProfileImage } from '../lib/upload'
 
 function EyeIcon({ visible }) {
   return visible ? (
@@ -34,11 +27,6 @@ export default function ProfilePage() {
   const [profileLoading, setProfileLoading] = useState(false)
   const [profileError, setProfileError]     = useState('')
   const [profileSuccess, setProfileSuccess] = useState('')
-
-  const [verifyMode, setVerifyMode]   = useState(false)
-  const [verifyCode, setVerifyCode]   = useState('')
-  const [verifyLoading, setVerifyLoading] = useState(false)
-  const [verifyError, setVerifyError] = useState('')
 
   const [pw, setPw]         = useState({ current: '', next: '', confirm: '' })
   const [showPw, setShowPw] = useState({ current: false, next: false, confirm: false })
@@ -68,27 +56,10 @@ export default function ProfilePage() {
     setProfileSuccess('')
     setProfileLoading(true)
     try {
-      const attrs = { name }
+      if (imageFile) await uploadProfileImage(imageFile)
+      if (name !== userAttrs?.name) await api.patch('/users/me', { name })
 
-      if (imageFile) {
-        const pictureUrl = await uploadProfileImage(imageFile)
-        attrs.picture = pictureUrl
-      }
-
-      if (email !== userAttrs?.email) {
-        attrs.email = email
-      }
-
-      const result = await updateUserAttributes({ userAttributes: attrs })
-
-      const emailStep = result?.email?.nextStep?.updateAttributeStep
-      if (emailStep === 'CONFIRM_ATTRIBUTE_WITH_CODE') {
-        setVerifyMode(true)
-        setProfileSuccess('Details saved. Please verify your new email address.')
-      } else {
-        setProfileSuccess('Profile updated successfully.')
-      }
-
+      setProfileSuccess('Profile updated successfully.')
       await reload()
       setImageFile(null)
       setImagePreview(null)
@@ -96,23 +67,6 @@ export default function ProfilePage() {
       setProfileError(err.message)
     } finally {
       setProfileLoading(false)
-    }
-  }
-
-  const handleVerify = async (e) => {
-    e.preventDefault()
-    setVerifyError('')
-    setVerifyLoading(true)
-    try {
-      await confirmUserAttribute({ userAttributeKey: 'email', confirmationCode: verifyCode })
-      setVerifyMode(false)
-      setVerifyCode('')
-      setProfileSuccess('Email verified successfully.')
-      await reload()
-    } catch (err) {
-      setVerifyError(err.message)
-    } finally {
-      setVerifyLoading(false)
     }
   }
 
@@ -132,9 +86,13 @@ export default function ProfilePage() {
 
     setPwLoading(true)
     try {
-      await updatePassword({ oldPassword: pw.current, newPassword: pw.next })
+      await api.post('/auth/change-password', {
+        currentPassword: userAttrs?.hasPassword ? pw.current : undefined,
+        newPassword: pw.next,
+      })
       setPwSuccess('Password updated successfully.')
       setPw({ current: '', next: '', confirm: '' })
+      await reload()
     } catch (err) {
       setPwError(err.message)
     } finally {
@@ -144,7 +102,6 @@ export default function ProfilePage() {
 
   const avatar    = imagePreview || userAttrs?.picture
   const initials  = (userAttrs?.name ?? '?')[0]?.toUpperCase()
-  const emailChanged = email !== (userAttrs?.email ?? '')
 
   if (checking) {
     return (
@@ -170,7 +127,7 @@ export default function ProfilePage() {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept={PHOTO_TYPES}
             onChange={handlePhotoChange}
             className="hidden"
           />
@@ -195,7 +152,7 @@ export default function ProfilePage() {
           <div>
             <p className="text-sm font-medium text-gray-700">Profile Photo</p>
             <p className="text-xs text-gray-400">
-              {imageFile ? imageFile.name : 'Click photo to change'}
+              {imageFile ? imageFile.name : 'Click photo to change (max 2 MB)'}
             </p>
           </div>
         </div>
@@ -218,17 +175,13 @@ export default function ProfilePage() {
           <input
             type="email"
             value={email}
-            onChange={e => setEmail(e.target.value)}
-            required
-            className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            readOnly
+            className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-500 outline-none"
           />
-          {emailChanged && (
-            <p className="text-xs text-amber-600">Changing email requires verification — a code will be sent to the new address.</p>
-          )}
         </div>
 
         {profileError   && <p className="text-sm text-red-500">{profileError}</p>}
-        {profileSuccess && !verifyMode && <p className="text-sm text-green-600">{profileSuccess}</p>}
+        {profileSuccess && <p className="text-sm text-green-600">{profileSuccess}</p>}
 
         <button
           type="submit"
@@ -239,72 +192,37 @@ export default function ProfilePage() {
         </button>
       </form>
 
-      {/* ── Email verification ── */}
-      {verifyMode && (
-        <form
-          onSubmit={handleVerify}
-          className="bg-amber-50 rounded-2xl border border-amber-200 p-6 space-y-4 lg:col-start-1"
-        >
-          <h2 className="text-base font-semibold text-amber-800">Verify new email</h2>
-          <p className="text-sm text-amber-700">
-            A verification code was sent to <strong>{email}</strong>. Enter it below to confirm the change.
-          </p>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={verifyCode}
-            onChange={e => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="6-digit code"
-            required
-            className="w-full rounded-lg border border-amber-300 px-4 py-2.5 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 bg-white tracking-widest"
-          />
-          {verifyError && <p className="text-sm text-red-500">{verifyError}</p>}
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              disabled={verifyLoading || verifyCode.length < 6}
-              className="rounded-lg bg-amber-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {verifyLoading ? 'Verifying…' : 'Verify Email'}
-            </button>
-            <button
-              type="button"
-              onClick={() => { setVerifyMode(false); setVerifyCode('') }}
-              className="rounded-lg border border-amber-300 px-5 py-2.5 text-sm font-medium text-amber-700 hover:bg-amber-100 transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
-
       {/* ── Change Password ── */}
       <form
         onSubmit={handlePasswordChange}
         className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5 lg:col-start-2 lg:row-start-2 lg:row-span-2"
       >
-        <h2 className="text-lg font-semibold text-gray-800">Change Password</h2>
+        <h2 className="text-lg font-semibold text-gray-800">
+          {userAttrs?.hasPassword ? 'Change Password' : 'Set a Password'}
+        </h2>
 
         {/* Current password */}
-        <div className="space-y-1">
-          <label className="block text-sm font-medium text-gray-700">Current Password</label>
-          <div className="relative">
-            <input
-              type={showPw.current ? 'text' : 'password'}
-              value={pw.current}
-              onChange={e => setPw(p => ({ ...p, current: e.target.value }))}
-              required
-              className="w-full rounded-lg border border-gray-300 px-4 py-2.5 pr-10 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPw(p => ({ ...p, current: !p.current }))}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            >
-              <EyeIcon visible={showPw.current} />
-            </button>
+        {userAttrs?.hasPassword && (
+          <div className="space-y-1">
+            <label className="block text-sm font-medium text-gray-700">Current Password</label>
+            <div className="relative">
+              <input
+                type={showPw.current ? 'text' : 'password'}
+                value={pw.current}
+                onChange={e => setPw(p => ({ ...p, current: e.target.value }))}
+                required
+                className="w-full rounded-lg border border-gray-300 px-4 py-2.5 pr-10 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPw(p => ({ ...p, current: !p.current }))}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                <EyeIcon visible={showPw.current} />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* New password */}
         <div className="space-y-1">

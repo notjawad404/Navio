@@ -1,18 +1,10 @@
 import { api } from './api'
 
+export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp,image/gif,image/avif'
+
 export async function uploadProfileImage(file) {
-  const { uploadUrl, fileUrl } = await api.post('/upload-url', {
-    filename: file.name,
-    contentType: file.type,
-  })
-
-  const res = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type },
-    body: file,
-  })
-
-  if (!res.ok) throw new Error('Upload failed. Please try again.')
-
-  return fileUrl
+  const form = new FormData()
+  form.append('file', file)
+  const { picture } = await api.post('/users/me/avatar', form)
+  return picture
 }

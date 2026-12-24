@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { confirmSignUp, resendSignUpCode } from 'aws-amplify/auth'
+import { api } from '../../lib/api'
 
 const RESEND_COOLDOWN = 60
 
@@ -41,7 +41,7 @@ export default function ConfirmSignUp({ email, onSuccess, onChangeEmail }) {
     setError('')
     setLoading(true)
     try {
-      await confirmSignUp({ username: email, confirmationCode: code })
+      await api.post('/auth/verify-email', { email, code })
       onSuccess()
     } catch (err) {
       setError(err.message)
@@ -54,7 +54,7 @@ export default function ConfirmSignUp({ email, onSuccess, onChangeEmail }) {
     setResendSending(true)
     setError('')
     try {
-      await resendSignUpCode({ username: email })
+      await api.post('/auth/resend-verification', { email })
       startCountdown()
     } catch (err) {
       setError(err.message)

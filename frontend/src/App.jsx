@@ -12,7 +12,10 @@ import ProfilePage from './pages/ProfilePage'
 
 function ProtectedRoutes() {
   const { user, checking, reload } = useAuth()
-  const [authView, setAuthView] = useState(null) // null | 'signin' | 'signup'
+  // null | 'signin' | 'signup'
+  const [authView, setAuthView] = useState(() =>
+    new URLSearchParams(window.location.search).has('authError') ? 'signin' : null
+  )
 
   if (checking) {
     return (

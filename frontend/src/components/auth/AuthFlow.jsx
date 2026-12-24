@@ -6,6 +6,7 @@ import ForgotPassword from './ForgotPassword'
 import ResetCode from './ResetCode'
 import NewPassword from './NewPassword'
 import Logo, { LogoMark } from '../Logo'
+import { googleLoginUrl } from '../../lib/api'
 
 const DESTINATIONS = [
   { emoji: '🗼', name: 'Paris',      tilt: '-rotate-2' },
@@ -56,11 +57,42 @@ function BrandingPanel() {
   )
 }
 
+function GoogleIcon() {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
+      <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z" />
+      <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z" />
+      <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z" />
+    </svg>
+  )
+}
+
+function GoogleButton() {
+  return (
+    <>
+      <a
+        href={googleLoginUrl}
+        className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white py-3 text-sm font-semibold text-gray-700 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-[0.98]"
+      >
+        <GoogleIcon />
+        Continue with Google
+      </a>
+      <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-gray-500">
+        <span className="h-px flex-1 bg-gray-200" />
+        or with email
+        <span className="h-px flex-1 bg-gray-200" />
+      </div>
+    </>
+  )
+}
+
 // Screens: 'signin' | 'signup' | 'confirm' | 'forgot' | 'reset-code' | 'new-password'
 export default function AuthFlow({ onAuthenticated, initialScreen = 'signin', onBack }) {
   const [screen, setScreen] = useState(initialScreen)
   const [pendingEmail, setPendingEmail] = useState('')
   const [pendingResetCode, setPendingResetCode] = useState('')
+  const googleFailed = new URLSearchParams(window.location.search).has('authError')
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -88,11 +120,20 @@ export default function AuthFlow({ onAuthenticated, initialScreen = 'signin', on
           {/* Card */}
           <div className="rounded-2xl border border-gray-100 bg-white px-8 py-8 shadow-lg">
 
+            {googleFailed && screen === 'signin' && (
+              <div role="alert" className="mb-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+                Google sign-in was cancelled or failed. Please try again.
+              </div>
+            )}
+
+            {(screen === 'signin' || screen === 'signup') && <GoogleButton />}
+
             {screen === 'signin' && (
               <>
                 <SignIn
                   onSuccess={onAuthenticated}
                   onForgotPassword={() => setScreen('forgot')}
+                  onUnconfirmed={(email) => { setPendingEmail(email); setScreen('confirm') }}
                 />
                 <p className="mt-6 text-center text-sm text-gray-500">
                   No account?{' '}

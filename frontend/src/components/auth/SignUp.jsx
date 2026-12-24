@@ -1,14 +1,7 @@
 import { useState, useRef } from 'react'
-import { signUp } from 'aws-amplify/auth'
-import { uploadProfileImage } from '../../lib/upload'
-
-const passwordRules = [
-  { label: 'At least 8 characters', test: (p) => p.length >= 8 },
-  { label: 'One uppercase letter',  test: (p) => /[A-Z]/.test(p) },
-  { label: 'One lowercase letter',  test: (p) => /[a-z]/.test(p) },
-  { label: 'One number',            test: (p) => /[0-9]/.test(p) },
-  { label: 'One special character', test: (p) => /[^A-Za-z0-9]/.test(p) },
-]
+import { api } from '../../lib/api'
+import { passwordRules } from '../../lib/password'
+import { PHOTO_TYPES } from '../../lib/upload'
 
 const inputCls =
   'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100'
@@ -45,7 +38,6 @@ export default function SignUp({ onSuccess, initialEmail = '' }) {
   const [showConfirm, setShowConfirm] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [loadingStep, setLoadingStep] = useState('')
   const fileInputRef = useRef(null)
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
@@ -67,20 +59,17 @@ export default function SignUp({ onSuccess, initialEmail = '' }) {
     if (form.password !== form.confirmPassword) { setError('Passwords do not match.'); return }
     setLoading(true)
     try {
-      setLoadingStep('Uploading photo…')
-      const pictureUrl = await uploadProfileImage(imageFile)
-      setLoadingStep('Creating account…')
-      await signUp({
-        username: form.email,
-        password: form.password,
-        options: { userAttributes: { email: form.email, name: form.name, picture: pictureUrl } },
-      })
+      const body = new FormData()
+      body.append('name', form.name)
+      body.append('email', form.email)
+      body.append('password', form.password)
+      body.append('file', imageFile)
+      await api.post('/auth/register', body)
       onSuccess(form.email)
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
-      setLoadingStep('')
     }
   }
 
@@ -93,7 +82,7 @@ export default function SignUp({ onSuccess, initialEmail = '' }) {
 
       {/* Photo picker */}
       <div className="flex flex-col items-center gap-2">
-        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+        <input ref={fileInputRef} type="file" accept={PHOTO_TYPES} onChange={handleFileChange} className="hidden" />
         <button
           type="button"
           onClick={() => fileInputRef.current.click()}
@@ -117,7 +106,7 @@ export default function SignUp({ onSuccess, initialEmail = '' }) {
             </div>
           )}
         </button>
-        <p className="text-xs text-gray-400">{imageFile ? imageFile.name : 'Add profile photo'}</p>
+        <p className="text-xs text-gray-400">{imageFile ? imageFile.name : 'Add profile photo (max 2 MB)'}</p>
       </div>
 
       {/* Full name */}
@@ -192,7 +181,7 @@ export default function SignUp({ onSuccess, initialEmail = '' }) {
         disabled={loading}
         className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
       >
-        {loading ? loadingStep : 'Create Account'}
+        {loading ? 'Creating account…' : 'Create Account'}
       </button>
     </form>
   )
