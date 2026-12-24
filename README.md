@@ -118,7 +118,7 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 |---|---|---|---|
 | GET | `/api/health` | – | Health check |
 | POST | `/api/auth/register` | – | Create an account (multipart, optional `file` photo) |
-| POST | `/api/auth/verify-email` | – | Confirm the emailed code |
+| POST | `/api/auth/verify-email` | – | Confirm the emailed code and set the password |
 | POST | `/api/auth/resend-verification` | – | Send a new code |
 | POST | `/api/auth/login` | – | Sign in |
 | POST | `/api/auth/forgot-password` | – | Email a reset code |

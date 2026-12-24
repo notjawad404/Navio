@@ -65,7 +65,7 @@ export default function SignUp({ onSuccess, initialEmail = '' }) {
       body.append('password', form.password)
       body.append('file', imageFile)
       await api.post('/auth/register', body)
-      onSuccess(form.email)
+      onSuccess(form.email, form.password)
     } catch (err) {
       setError(err.message)
     } finally {

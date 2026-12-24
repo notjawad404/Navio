@@ -37,8 +37,10 @@ describe('Auth and profile (e2e)', () => {
     expect(early.body.code).toBe('EMAIL_NOT_VERIFIED');
 
     const code = t.codes.get(`verify:${email}`);
-    await post(t, '/auth/verify-email', { email, code }).expect(204);
+    const verify = { email, code, password: PASSWORD };
     await post(t, '/auth/verify-email', { email, code }).expect(400);
+    await post(t, '/auth/verify-email', verify).expect(204);
+    await post(t, '/auth/verify-email', verify).expect(400);
 
     const login = await post(t, '/auth/login', { email, password: PASSWORD });
     const [setCookie] = login.get('Set-Cookie')!;
@@ -81,6 +83,30 @@ describe('Auth and profile (e2e)', () => {
       email: 'taken@example.com',
       password: PASSWORD,
     }).expect(409);
+  });
+
+  it('keeps the password of whoever enters the code, not the last sign-up', async () => {
+    const email = 'owner@example.com';
+    const stranger = 'Stranger#2026';
+    await post(t, '/auth/register', {
+      name: 'Owner',
+      email,
+      password: PASSWORD,
+    }).expect(201);
+    await post(t, '/auth/register', {
+      name: 'Stranger',
+      email,
+      password: stranger,
+    }).expect(201);
+
+    await post(t, '/auth/verify-email', {
+      email,
+      code: t.codes.get(`verify:${email}`),
+      password: PASSWORD,
+    }).expect(204);
+
+    await post(t, '/auth/login', { email, password: stranger }).expect(401);
+    await signIn(t, email);
   });
 
   it('answers unknown email and wrong password the same way', async () => {

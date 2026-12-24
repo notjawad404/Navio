@@ -76,17 +76,11 @@ export class UsersService {
     return { id: user.id, email: user.email };
   }
 
-  markVerified(email: string) {
-    return this.users
-      .updateOne({ email }, { $set: { emailVerified: true } })
-      .exec();
-  }
-
   setPassword(id: string, passwordHash: string) {
     return this.users.updateOne({ _id: id }, { $set: { passwordHash } }).exec();
   }
 
-  // Receiving the reset code proves the person owns the email
+  // Receiving an emailed code proves the person owns the email
   setPasswordByEmail(email: string, passwordHash: string) {
     return this.users
       .updateOne({ email }, { $set: { passwordHash, emailVerified: true } })

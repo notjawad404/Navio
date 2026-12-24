@@ -30,7 +30,7 @@ export default function SignIn({ onSuccess, onForgotPassword, onUnconfirmed }) {
       await api.post('/auth/login', form)
       onSuccess()
     } catch (err) {
-      if (err.code === 'EMAIL_NOT_VERIFIED') onUnconfirmed(form.email)
+      if (err.code === 'EMAIL_NOT_VERIFIED') onUnconfirmed(form.email, form.password)
       else setError(err.message)
     } finally {
       setLoading(false)

@@ -55,7 +55,11 @@ export class AuthService {
 
   async verifyEmail(dto: VerifyEmailDto) {
     await this.consumeCode(dto, 'verify');
-    await this.users.markVerified(dto.email);
+    // Anyone can sign up with this email, so only the password sent with the code counts
+    await this.users.setPasswordByEmail(
+      dto.email,
+      await hashPassword(dto.password),
+    );
   }
 
   async resendVerification(email: string) {

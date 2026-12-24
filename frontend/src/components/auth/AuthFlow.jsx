@@ -91,7 +91,14 @@ function GoogleButton() {
 export default function AuthFlow({ onAuthenticated, initialScreen = 'signin', onBack }) {
   const [screen, setScreen] = useState(initialScreen)
   const [pendingEmail, setPendingEmail] = useState('')
+  const [pendingPassword, setPendingPassword] = useState('')
   const [pendingResetCode, setPendingResetCode] = useState('')
+  const startConfirm = (email, password) => {
+    setPendingEmail(email)
+    setPendingPassword(password)
+    setScreen('confirm')
+  }
+
   const googleFailed = new URLSearchParams(window.location.search).has('authError')
 
   return (
@@ -133,7 +140,7 @@ export default function AuthFlow({ onAuthenticated, initialScreen = 'signin', on
                 <SignIn
                   onSuccess={onAuthenticated}
                   onForgotPassword={() => setScreen('forgot')}
-                  onUnconfirmed={(email) => { setPendingEmail(email); setScreen('confirm') }}
+                  onUnconfirmed={startConfirm}
                 />
                 <p className="mt-6 text-center text-sm text-gray-500">
                   No account?{' '}
@@ -147,7 +154,7 @@ export default function AuthFlow({ onAuthenticated, initialScreen = 'signin', on
             {screen === 'signup' && (
               <>
                 <SignUp
-                  onSuccess={(email) => { setPendingEmail(email); setScreen('confirm') }}
+                  onSuccess={startConfirm}
                   initialEmail={pendingEmail}
                 />
                 <p className="mt-6 text-center text-sm text-gray-500">
@@ -162,7 +169,8 @@ export default function AuthFlow({ onAuthenticated, initialScreen = 'signin', on
             {screen === 'confirm' && (
               <ConfirmSignUp
                 email={pendingEmail}
-                onSuccess={() => setScreen('signin')}
+                password={pendingPassword}
+                onSuccess={() => { setPendingPassword(''); setScreen('signin') }}
                 onChangeEmail={() => setScreen('signup')}
               />
             )}
