@@ -54,7 +54,6 @@ export default function SignUp({ onSuccess, initialEmail = '' }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    if (!imageFile) { setError('Please upload a profile photo.'); return }
     if (!allRulesPassed) { setError('Password does not meet the requirements below.'); return }
     if (form.password !== form.confirmPassword) { setError('Passwords do not match.'); return }
     setLoading(true)
@@ -63,7 +62,7 @@ export default function SignUp({ onSuccess, initialEmail = '' }) {
       body.append('name', form.name)
       body.append('email', form.email)
       body.append('password', form.password)
-      body.append('file', imageFile)
+      if (imageFile) body.append('file', imageFile)
       await api.post('/auth/register', body)
       onSuccess(form.email, form.password)
     } catch (err) {
@@ -106,7 +105,7 @@ export default function SignUp({ onSuccess, initialEmail = '' }) {
             </div>
           )}
         </button>
-        <p className="text-xs text-gray-400">{imageFile ? imageFile.name : 'Add profile photo (max 2 MB)'}</p>
+        <p className="text-xs text-gray-400">{imageFile ? imageFile.name : 'Add profile photo (optional, max 2 MB)'}</p>
       </div>
 
       {/* Full name */}
