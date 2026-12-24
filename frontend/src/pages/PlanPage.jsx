@@ -31,6 +31,18 @@ const STYLES = [
 
 const FIELD = 'rounded-xl border border-gray-200 bg-white text-[15px] text-gray-900 outline-none transition-colors focus:border-indigo-600 focus:ring-3 focus:ring-indigo-50'
 
+// After a failed attempt the same trip is used again, unless it was deleted or has moved on
+async function canReuse(tripId) {
+  if (!tripId) return false
+  try {
+    const trip = await tripsService.getById(tripId)
+    return !trip.aiPlan && trip.aiPlanStatus !== 'generating'
+  } catch (err) {
+    if (err.status === 404) return false
+    throw err
+  }
+}
+
 function ResultView({ plan, tripMeta, onReset, tripId }) {
   const stops = countStops(plan.days)
 
@@ -193,12 +205,15 @@ export default function PlanPage() {
         if (!request.signal.aborted) setDestinationInfo(info)
       })
 
-      const trip = await tripsService.create({
+      const details = {
         ...form,
         destination,
         name: form.name.trim() || `${destination} Trip`,
         status: 'planning',
-      })
+      }
+      const trip = await canReuse(tripId)
+        ? await tripsService.update(tripId, details)
+        : await tripsService.create(details)
       setTripId(trip.tripId)
       await tripsService.generateAiPlan(trip.tripId)
       const ready = await waitForAiPlan(trip.tripId, request.signal)

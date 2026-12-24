@@ -12,7 +12,8 @@ export default function TripDetailPage() {
   const [trip, setTrip]         = useState(null)
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState('')
-  const [planError, setPlanError] = useState('')
+  const [startError, setStartError] = useState('')
+  const [starting, setStarting] = useState(false)
   const [info, setInfo]         = useState(undefined)
 
   useEffect(() => {
@@ -36,10 +37,23 @@ export default function TripDetailPage() {
 
     waitForAiPlan(tripId, request.signal)
       .then(ready => { if (ready) setTrip(ready) })
-      .catch(err => { if (!request.signal.aborted) setPlanError(err.message) })
+      .catch(err => { if (!request.signal.aborted) setTrip(prev => ({ ...prev, aiPlanStatus: 'failed', aiPlanError: err.message })) })
 
     return () => request.abort()
   }, [generating, destination, tripId])
+
+  const generate = async () => {
+    setStartError('')
+    setStarting(true)
+    try {
+      await tripsService.generateAiPlan(tripId)
+      setTrip(prev => ({ ...prev, aiPlanStatus: 'generating', aiPlanError: undefined }))
+    } catch (err) {
+      setStartError(err.message)
+    } finally {
+      setStarting(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -58,7 +72,7 @@ export default function TripDetailPage() {
     )
   }
 
-  if (generating && !planError) return (
+  if (generating) return (
     <GeneratingView
       destination={trip.destination}
       days={trip.days}
@@ -78,7 +92,8 @@ export default function TripDetailPage() {
     trip.budget && { value: trip.budget, label: trip.travelStyle ? `Budget · ${trip.travelStyle}` : 'Budget' },
   ].filter(Boolean)
 
-  const blocked = planError || (trip.aiPlanStatus === 'failed' && (trip.aiPlanError || 'Generating this itinerary failed.'))
+  const failed  = trip.aiPlanStatus === 'failed'
+  const blocked = startError || (failed && (trip.aiPlanError || 'Generating this itinerary failed.'))
 
   return (
     <div className="flex flex-col gap-5">
@@ -103,6 +118,14 @@ export default function TripDetailPage() {
           <p className={`text-sm ${blocked ? 'text-red-500' : 'text-gray-400'}`}>
             {blocked || 'No itinerary generated yet.'}
           </p>
+          <button
+            type="button"
+            onClick={generate}
+            disabled={starting}
+            className="mt-4 cursor-pointer rounded-xl bg-indigo-600 px-6 py-2.75 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {starting ? 'Starting…' : blocked ? 'Try again' : 'Generate itinerary'}
+          </button>
         </div>
       )}
     </div>

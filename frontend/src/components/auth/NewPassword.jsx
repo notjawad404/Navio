@@ -29,7 +29,7 @@ function ErrorBanner({ message }) {
   )
 }
 
-export default function NewPassword({ email, code, onSuccess }) {
+export default function NewPassword({ email, code, onSuccess, onReenterCode }) {
   const [form, setForm] = useState({ password: '', confirmPassword: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
@@ -123,6 +123,14 @@ export default function NewPassword({ email, code, onSuccess }) {
         className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
       >
         {loading ? 'Saving…' : 'Set New Password'}
+      </button>
+
+      <button
+        type="button"
+        onClick={onReenterCode}
+        className="text-center text-sm text-indigo-600 hover:underline transition-colors"
+      >
+        Re-enter code
       </button>
     </form>
   )

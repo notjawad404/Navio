@@ -127,6 +127,29 @@ describe('Trips (e2e)', () => {
       .expect(200, { tripId, shareUrl: `${FRONTEND_URL}/share/${tripId}` });
   });
 
+  it("deletes a trip's places and reviews with it", async () => {
+    const [gone, kept] = [await createTrip(), await createTrip()];
+    for (const { tripId } of [gone, kept]) {
+      await post(t, `/trips/${tripId}/places`, { name: 'Temple' })
+        .set('Cookie', owner)
+        .expect(201);
+      await post(t, `/trips/${tripId}/reviews`, { rating: 5 })
+        .set('Cookie', stranger)
+        .expect(201);
+    }
+
+    await http()
+      .delete(`/api/trips/${gone.tripId}`)
+      .set('Cookie', owner)
+      .expect(200);
+
+    for (const name of ['places', 'reviews']) {
+      const left = await t.db.collection(name).distinct('tripId');
+      expect(left).not.toContain(gone.tripId);
+      expect(left).toContain(kept.tripId);
+    }
+  });
+
   it('generates once, falling back to the next model', async () => {
     const { tripId } = await createTrip();
     let release = () => {};
