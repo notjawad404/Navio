@@ -49,6 +49,12 @@ While a plan generates, Navio shows information about the destination from Wikip
 - Filter by all trips, ready itineraries or drafts, and sort by most recent or name
 - Delete a trip with a confirmation step and a 5-second undo
 
+### Sharing
+
+- Create a private link that shows the itinerary to anyone who has it, without an account. Your name, email and trip notes are left out
+- Turn the link off at any time; sharing again creates a new one
+- Signed-in visitors can save a copy to their own trips
+
 ### Accounts and profile
 
 - Email sign-up with a verification code, sign-in and sign-out
@@ -99,7 +105,7 @@ Navio/
 │       ├── components/     # Auth screens, layout, itinerary and map UI
 │       ├── context/        # Authentication state
 │       ├── lib/            # API client and service modules
-│       └── pages/          # Landing, home, plan, trips, trip detail, profile
+│       └── pages/          # Landing, home, plan, trips, trip detail, shared trip, profile
 ├── Backend-NestJs/
 │   ├── src/
 │   │   ├── auth/           # Email + password, Google, session cookie
@@ -137,11 +143,14 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | POST | `/api/trips/{tripId}/ai-plan` | Yes | Start plan generation (returns `202`, or `429` past the daily limit) |
 | POST | `/api/trips/{tripId}/places` | Yes | Add a place to a trip |
 | POST | `/api/trips/{tripId}/reviews` | Yes | Add a review to a trip |
-| GET | `/api/trips/{tripId}/share` | Yes | Get a share URL for a trip |
+| POST | `/api/trips/{tripId}/share` | Yes | Share a trip and get its `shareToken` |
+| DELETE | `/api/trips/{tripId}/share` | Yes | Stop sharing a trip |
+| GET | `/api/shared/{token}` | – | View a shared trip |
+| POST | `/api/shared/{token}/copy` | Yes | Save a copy of a shared trip |
 
 The frontend starts generation with `POST /api/trips/{tripId}/ai-plan`, then polls `GET /api/trips/{tripId}` every 3 seconds until `aiPlanStatus` is `ready` or `failed`.
 
-The places, reviews and share endpoints are API-only and aren't used by the web app. The web app also has no page at the `/share/{tripId}` URL that the share endpoint returns.
+The places and reviews endpoints are API-only and aren't used by the web app.
 
 ## Getting started
 
@@ -173,7 +182,7 @@ Fill in `.env` before starting:
 |---|---|---|
 | `MONGODB_URI` | Yes | MongoDB connection string |
 | `JWT_SECRET` | Yes | Random string of at least 32 characters |
-| `FRONTEND_URL` | Yes | Frontend origin, used for redirects, share links and CORS |
+| `FRONTEND_URL` | Yes | Frontend origin, used for redirects and CORS |
 | `GEMINI_API_KEY` | For AI plans | Gemini API key |
 | `AI_PLANS_PER_DAY` | No | AI plans each user can generate per day, 10 by default |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | For Google sign-in | OAuth client credentials |

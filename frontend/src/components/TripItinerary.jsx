@@ -17,7 +17,7 @@ const chipClass = (active, layout) =>
     active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
   }`
 
-export default function TripItinerary({ plan, tripId, interests, notes }) {
+export default function TripItinerary({ plan, tripId, interests, notes, readOnly }) {
   const days       = useMemo(() => (plan.days || []).map(day => normalizeDay(day)), [plan.days])
   const tripSlots  = useMemo(() => slotsInPlan(plan.days), [plan.days])
   const totalStops = useMemo(() => countStops(plan.days), [plan.days])
@@ -125,7 +125,7 @@ export default function TripItinerary({ plan, tripId, interests, notes }) {
               onToggleFilter={toggleFilter}
               onClearFilters={() => setFilters([])}
               visited={visited}
-              onToggleVisited={toggleVisited}
+              onToggleVisited={readOnly ? undefined : toggleVisited}
               prevLabel={prev ? `Day ${prev.day}` : 'Overview'}
               nextLabel={next ? `Day ${next.day}` : 'Overview'}
               onPrev={() => go(prev ? prev.day : 0)}

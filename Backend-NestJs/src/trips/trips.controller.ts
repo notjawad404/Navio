@@ -10,12 +10,12 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { AiPlanService } from './ai-plan/ai-plan.service.js';
+import { SharingService } from './sharing/sharing.service.js';
 import { CreateTripDto, UpdateTripDto } from './trip.dto.js';
 import { TripsService } from './trips.service.js';
 
@@ -25,7 +25,7 @@ export class TripsController {
   constructor(
     private readonly trips: TripsService,
     private readonly aiPlan: AiPlanService,
-    private readonly config: ConfigService,
+    private readonly sharing: SharingService,
   ) {}
 
   @Get()
@@ -68,12 +68,15 @@ export class TripsController {
     return this.aiPlan.start(user.id, tripId);
   }
 
-  @Get(':tripId/share')
-  async share(@CurrentUser() user: AuthUser, @Param('tripId') tripId: string) {
-    await this.trips.findOwned(user.id, tripId);
-    return {
-      tripId,
-      shareUrl: `${this.config.getOrThrow<string>('FRONTEND_URL')}/share/${tripId}`,
-    };
+  @Post(':tripId/share')
+  @HttpCode(HttpStatus.OK)
+  share(@CurrentUser() user: AuthUser, @Param('tripId') tripId: string) {
+    return this.sharing.share(user.id, tripId);
+  }
+
+  @Delete(':tripId/share')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  stopSharing(@CurrentUser() user: AuthUser, @Param('tripId') tripId: string) {
+    return this.sharing.stopSharing(user.id, tripId);
   }
 }

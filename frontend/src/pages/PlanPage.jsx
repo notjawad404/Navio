@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { tripsService, waitForAiPlan } from '../lib/trips'
 import { fetchDestinationInfo, correctDestination } from '../lib/destinationInfo'
 import { countStops } from '../lib/itinerary'
+import ShareTrip from '../components/ShareTrip'
 import GeneratingView from '../components/GeneratingView'
 import TripHero from '../components/TripHero'
 import TripItinerary from '../components/TripItinerary'
@@ -59,6 +60,8 @@ function ResultView({ plan, tripMeta, onReset, tripId }) {
         ]}
         credit="Itinerary generated with Google Gemini."
       />
+
+      <ShareTrip tripId={tripId} />
 
       <TripItinerary
         key={tripId}

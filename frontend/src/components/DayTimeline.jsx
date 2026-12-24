@@ -59,23 +59,25 @@ function StopRow({ place, meta, isLast, done, onToggle }) {
         )}
       </div>
 
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={done}
-        aria-label={`Mark ${place.place} as visited`}
-        title="Mark as visited"
-        onClick={onToggle}
-        className={`mt-px flex size-5.5 cursor-pointer items-center justify-center rounded-[7px] border-[1.5px] transition-colors ${
-          done
-            ? 'border-indigo-600 bg-indigo-600 text-white'
-            : 'border-gray-300 bg-white text-transparent hover:border-indigo-400 hover:text-indigo-300'
-        }`}
-      >
-        <svg className="size-3" viewBox="0 0 14 14" aria-hidden="true">
-          <path d="M2.5 7.4 5.4 10.3 11.5 4.2" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
+      {onToggle && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={done}
+          aria-label={`Mark ${place.place} as visited`}
+          title="Mark as visited"
+          onClick={onToggle}
+          className={`mt-px flex size-5.5 cursor-pointer items-center justify-center rounded-[7px] border-[1.5px] transition-colors ${
+            done
+              ? 'border-indigo-600 bg-indigo-600 text-white'
+              : 'border-gray-300 bg-white text-transparent hover:border-indigo-400 hover:text-indigo-300'
+          }`}
+        >
+          <svg className="size-3" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M2.5 7.4 5.4 10.3 11.5 4.2" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
     </li>
   )
 }
@@ -126,7 +128,7 @@ export default function DayTimeline({
         <dl className="flex gap-4.5 tabular-nums">
           {span && <Stat label="Window" value={span} />}
           <Stat label="Stops shown" value={shown} />
-          <Stat label="Visited" value={`${done} / ${places.length}`} accent />
+          {onToggleVisited && <Stat label="Visited" value={`${done} / ${places.length}`} accent />}
         </dl>
       </div>
 
@@ -193,7 +195,7 @@ export default function DayTimeline({
                     meta={meta}
                     isLast={place.num === shown}
                     done={Boolean(visited[keyOf(place)])}
-                    onToggle={() => onToggleVisited(keyOf(place))}
+                    onToggle={onToggleVisited && (() => onToggleVisited(keyOf(place)))}
                   />
                 ))}
               </ol>

@@ -9,8 +9,14 @@ export const tripsService = {
   getById:        (tripId)        => api.get(`/trips/${tripId}`),
   update:         (tripId, data)  => api.put(`/trips/${tripId}`, data),
   remove:         (tripId)        => api.delete(`/trips/${tripId}`),
-  getShareLink:   (tripId)        => api.get(`/trips/${tripId}/share`),
+  share:          (tripId)        => api.post(`/trips/${tripId}/share`),
+  stopSharing:    (tripId)        => api.delete(`/trips/${tripId}/share`),
   generateAiPlan: (tripId)        => api.post(`/trips/${tripId}/ai-plan`),
+}
+
+export const sharedTripsService = {
+  get:  (token) => api.get(`/shared/${token}`),
+  copy: (token) => api.post(`/shared/${token}/copy`),
 }
 
 // Plans are generated in the background — poll the trip until it's ready or failed
