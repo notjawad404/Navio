@@ -194,6 +194,7 @@ export default function AuthFlow({ onAuthenticated, initialScreen = 'signin', on
               <NewPassword
                 email={pendingEmail}
                 code={pendingResetCode}
+                onReenterCode={() => setScreen('reset-code')}
                 onSuccess={() => setScreen('signin')}
               />
             )}
