@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import TripMap from './TripMap'
 import TripOverview, { AreaSplit } from './TripOverview'
+import DayEditor from './DayEditor'
 import DayTimeline, { DayGlance } from './DayTimeline'
 import { countStops, normalizeDay, slotsInPlan } from '../lib/itinerary'
+import { fromDraft, toDraft } from '../lib/itineraryEdit'
+import { tripsService } from '../lib/trips'
 import { useVisited } from '../lib/visited'
 
 // Header height, so switching views lands the day strip right under it
@@ -12,21 +15,30 @@ const hasCoords = place => place?.lat != null && place?.lng != null
 
 const dayLabel = day => `Day ${day.day} · ${day.area || day.theme}`
 
+const EDIT_BUTTON = 'shrink-0 cursor-pointer rounded-[11px] border px-3.5 py-2 text-[13.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+
 const chipClass = (active, layout) =>
   `flex shrink-0 cursor-pointer rounded-[11px] border px-3.5 py-[7px] transition-colors ${layout} ${
     active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
   }`
 
-export default function TripItinerary({ plan, tripId, interests, notes, readOnly }) {
-  const days       = useMemo(() => (plan.days || []).map(day => normalizeDay(day)), [plan.days])
-  const tripSlots  = useMemo(() => slotsInPlan(plan.days), [plan.days])
-  const totalStops = useMemo(() => countStops(plan.days), [plan.days])
+export default function TripItinerary({ plan, tripId, interests, notes, savedVisited, onSaved, readOnly }) {
+  const [draft, setDraft]        = useState(null) // edited days, null while not editing
+  const [changed, setChanged]    = useState(false)
+  const [openStop, setOpenStop]  = useState(null)
+  const [saving, setSaving]      = useState(false)
+  const [saveError, setSaveError] = useState('')
+
+  const planDays   = draft ?? plan.days
+  const days       = useMemo(() => (planDays || []).map(day => normalizeDay(day)), [planDays])
+  const tripSlots  = useMemo(() => slotsInPlan(planDays), [planDays])
+  const totalStops = useMemo(() => countStops(planDays), [planDays])
 
   const [view, setView]          = useState(0) // 0 is the overview, otherwise a day number
   const [filters, setFilters]    = useState([])
   const [hover, setHover]        = useState(0)
   const [recenter, setRecenter]  = useState(0)
-  const [visited, toggleVisited] = useVisited(tripId)
+  const { visited, toggle, replace, error: visitedError } = useVisited(tripId, savedVisited)
 
   const rootRef  = useRef(null)
   const stripRef = useRef(null)
@@ -63,12 +75,57 @@ export default function TripItinerary({ plan, tripId, interests, notes, readOnly
     strip.scrollTo({ left: chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' })
   }, [view])
 
+  useEffect(() => {
+    if (!changed) return
+    const warn = e => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [changed])
+
   const go = next => {
     setView(next)
+    setOpenStop(null)
     setFilters([])
     setHover(0)
     const top = rootRef.current.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET
     if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' })
+  }
+
+  const startEditing = () => {
+    setDraft(toDraft(plan.days, visited))
+    setFilters([])
+    if (!current) go(days[0].day)
+  }
+
+  const stopEditing = () => {
+    setDraft(null)
+    setChanged(false)
+    setOpenStop(null)
+    setSaveError('')
+  }
+
+  const cancelEditing = () => {
+    if (!changed || window.confirm('Discard your changes to this itinerary?')) stopEditing()
+  }
+
+  const changeDraft = next => {
+    setDraft(next)
+    setChanged(true)
+  }
+
+  const save = async () => {
+    setSaveError('')
+    setSaving(true)
+    try {
+      const trip = await tripsService.saveItinerary(tripId, fromDraft(draft))
+      replace(trip.visited)
+      onSaved(trip)
+      stopEditing()
+    } catch (err) {
+      setSaveError(err.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const toggleFilter = slot =>
@@ -111,11 +168,56 @@ export default function TripItinerary({ plan, tripId, interests, notes, readOnly
             </button>
           ))}
         </div>
+        {!readOnly && days.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {draft ? (
+              <>
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={!changed || saving || openStop !== null}
+                  className={`${EDIT_BUTTON} border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700`}
+                >
+                  {saving ? 'Saving…' : 'Save changes'}
+                </button>
+                <button
+                  type="button"
+                  onClick={cancelEditing}
+                  disabled={saving}
+                  className={`${EDIT_BUTTON} border-gray-200 bg-white text-gray-600 hover:border-gray-300`}
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={startEditing}
+                className={`${EDIT_BUTTON} border-gray-200 bg-white text-gray-700 hover:border-indigo-200 hover:text-indigo-600`}
+              >
+                Edit itinerary
+              </button>
+            )}
+            {(saveError || visitedError) && (
+              <p role="alert" className="text-[13px] text-red-600">{saveError || visitedError}</p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="mt-5 grid items-start gap-4.5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4.5">
-          {current ? (
+          {current && draft ? (
+            <fieldset disabled={saving} className="min-w-0">
+              <DayEditor
+                days={draft}
+                day={draft[index]}
+                openStop={openStop}
+                onOpenStop={setOpenStop}
+                onChange={changeDraft}
+              />
+            </fieldset>
+          ) : current ? (
             <DayTimeline
               day={current}
               totalDays={days.length}
@@ -125,7 +227,7 @@ export default function TripItinerary({ plan, tripId, interests, notes, readOnly
               onToggleFilter={toggleFilter}
               onClearFilters={() => setFilters([])}
               visited={visited}
-              onToggleVisited={readOnly ? undefined : toggleVisited}
+              onToggleVisited={readOnly ? undefined : toggle}
               prevLabel={prev ? `Day ${prev.day}` : 'Overview'}
               nextLabel={next ? `Day ${next.day}` : 'Overview'}
               onPrev={() => go(prev ? prev.day : 0)}
@@ -146,7 +248,7 @@ export default function TripItinerary({ plan, tripId, interests, notes, readOnly
           )}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-3.5 max-lg:order-first lg:sticky lg:top-37">
+        <aside className={`flex min-w-0 flex-col gap-3.5 max-lg:order-first lg:sticky ${readOnly ? 'lg:top-37' : 'lg:top-49'}`}>
           {tripStops.length > 0 && (
             <div className="isolate overflow-hidden rounded-2xl border border-gray-200 bg-white">
               <div className="flex items-center justify-between gap-2.5 px-4 pb-3 pt-3.5">

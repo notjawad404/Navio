@@ -1,13 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { tripsService } from './trips'
 
 const storageKey = tripId => `navio:visited:${tripId}`
 
-function load(tripId) {
-  if (!tripId) return {}
+export const stopKey = (day, place) => `${day}:${place.place}`
+
+// Ticks used to be kept in the browser only
+function loadLocal(tripId) {
+  if (!tripId) return []
   try {
-    return JSON.parse(localStorage.getItem(storageKey(tripId))) ?? {}
+    return Object.keys(JSON.parse(localStorage.getItem(storageKey(tripId))) ?? {})
   } catch {
-    return {}
+    return []
   }
 }
 
@@ -19,23 +23,36 @@ export function clearVisited(tripId) {
   }
 }
 
-// Visited stops are remembered in this browser, keyed by day and venue
-export function useVisited(tripId) {
-  const [visited, setVisited] = useState(() => load(tripId))
+export function useVisited(tripId, saved = []) {
+  const [visited, setVisited] = useState(() => new Set([...saved, ...loadLocal(tripId)]))
+  const [error, setError]     = useState('')
 
-  const toggle = key => {
-    const next = { ...visited }
-    if (next[key]) delete next[key]
-    else next[key] = true
-    setVisited(next)
+  useEffect(() => {
+    const local = loadLocal(tripId)
+    if (local.length === 0) return
+    tripsService.setVisited(tripId, local, true)
+      .then(() => clearVisited(tripId))
+      .catch(() => {}) // Still in the browser, so the next visit tries again
+  }, [tripId])
 
-    if (!tripId) return
+  const mark = (key, on) => setVisited(prev => {
+    const next = new Set(prev)
+    if (on) next.add(key)
+    else next.delete(key)
+    return next
+  })
+
+  const toggle = async key => {
+    const on = !visited.has(key)
+    setError('')
+    mark(key, on)
     try {
-      localStorage.setItem(storageKey(tripId), JSON.stringify(next))
-    } catch {
-      // Blocked or full storage: the ticks still work until the page reloads
+      await tripsService.setVisited(tripId, [key], on)
+    } catch (err) {
+      mark(key, !on)
+      setError(err.message)
     }
   }
 
-  return [visited, toggle]
+  return { visited, toggle, replace: keys => setVisited(new Set(keys)), error }
 }

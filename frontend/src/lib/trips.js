@@ -11,6 +11,8 @@ export const tripsService = {
   remove:         (tripId)        => api.delete(`/trips/${tripId}`),
   share:          (tripId)        => api.post(`/trips/${tripId}/share`),
   stopSharing:    (tripId)        => api.delete(`/trips/${tripId}/share`),
+  saveItinerary:  (tripId, data)  => api.put(`/trips/${tripId}/itinerary`, data),
+  setVisited:     (tripId, stops, visited) => api.put(`/trips/${tripId}/visited`, { stops, visited }),
   generateAiPlan: (tripId)        => api.post(`/trips/${tripId}/ai-plan`),
 }
 

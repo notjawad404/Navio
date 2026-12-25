@@ -40,13 +40,15 @@ While a plan generates, Navio shows information about the destination from Wikip
 - **Day timeline:** stops in order with times, durations, descriptions and travel between them
 - **Time-of-day filters:** narrow a day down to specific blocks, such as morning or evening
 - **Interactive maps:** see the whole trip, preview a day's route by hovering over it, or open a day for numbered pins colour-coded by time of day
-- **Visited checkmarks:** tick off stops and track progress for each day (saved in the current browser)
+- **Visited checkmarks:** tick off stops and track progress for each day, saved to your account
+- **Editing:** reorder, change, add or remove stops and move them between days. Nothing is saved until you choose Save changes
 
 ### Trip management
 
 - All generated trips are saved to your account
 - Each trip shows its status: Itinerary ready, Generating, Generation failed or Draft
 - Filter by all trips, ready itineraries or drafts, and sort by most recent or name
+- Rename a trip
 - Delete a trip with a confirmation step and a 5-second undo
 
 ### Sharing
@@ -141,6 +143,8 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | GET, POST | `/api/trips` | Yes | List or create trips |
 | GET, PUT, DELETE | `/api/trips/{tripId}` | Yes | Get, update or delete a trip |
 | POST | `/api/trips/{tripId}/ai-plan` | Yes | Start plan generation (returns `202`, or `429` past the daily limit) |
+| PUT | `/api/trips/{tripId}/itinerary` | Yes | Save edited days and their visited stops |
+| PUT | `/api/trips/{tripId}/visited` | Yes | Mark stops as visited or not |
 | POST | `/api/trips/{tripId}/places` | Yes | Add a place to a trip |
 | POST | `/api/trips/{tripId}/reviews` | Yes | Add a review to a trip |
 | POST | `/api/trips/{tripId}/share` | Yes | Share a trip and get its `shareToken` |
