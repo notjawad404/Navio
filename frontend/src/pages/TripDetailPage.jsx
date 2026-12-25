@@ -56,6 +56,11 @@ export default function TripDetailPage() {
     }
   }
 
+  const rename = async name => {
+    await tripsService.update(tripId, { name })
+    setTrip(prev => ({ ...prev, name }))
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -103,6 +108,7 @@ export default function TripDetailPage() {
         title={title}
         summary={plan?.summary}
         stats={stats}
+        onRename={rename}
         credit={plan ? 'Itinerary generated with Google Gemini.' : undefined}
       />
 
@@ -115,6 +121,8 @@ export default function TripDetailPage() {
           tripId={tripId}
           interests={trip.interests}
           notes={trip.notes}
+          savedVisited={trip.visited}
+          onSaved={setTrip}
         />
       ) : (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 text-center">

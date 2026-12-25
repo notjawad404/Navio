@@ -48,6 +48,9 @@ export class Trip {
 
   @Prop({ type: String, unique: true, sparse: true })
   shareToken?: string;
+
+  @Prop({ type: [String], default: [] })
+  visited: string[];
 }
 
 export const TripSchema = SchemaFactory.createForClass(Trip);

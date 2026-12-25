@@ -15,6 +15,8 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { AiPlanService } from './ai-plan/ai-plan.service.js';
+import { MarkVisitedDto, SaveItineraryDto } from './itinerary/itinerary.dto.js';
+import { ItineraryService } from './itinerary/itinerary.service.js';
 import { SharingService } from './sharing/sharing.service.js';
 import { CreateTripDto, UpdateTripDto } from './trip.dto.js';
 import { TripsService } from './trips.service.js';
@@ -26,6 +28,7 @@ export class TripsController {
     private readonly trips: TripsService,
     private readonly aiPlan: AiPlanService,
     private readonly sharing: SharingService,
+    private readonly itinerary: ItineraryService,
   ) {}
 
   @Get()
@@ -66,6 +69,24 @@ export class TripsController {
   ) {
     await this.trips.findOwned(user.id, tripId);
     return this.aiPlan.start(user.id, tripId);
+  }
+
+  @Put(':tripId/itinerary')
+  saveItinerary(
+    @CurrentUser() user: AuthUser,
+    @Param('tripId') tripId: string,
+    @Body() dto: SaveItineraryDto,
+  ) {
+    return this.itinerary.save(user.id, tripId, dto);
+  }
+
+  @Put(':tripId/visited')
+  markVisited(
+    @CurrentUser() user: AuthUser,
+    @Param('tripId') tripId: string,
+    @Body() dto: MarkVisitedDto,
+  ) {
+    return this.itinerary.markVisited(user.id, tripId, dto);
   }
 
   @Post(':tripId/share')

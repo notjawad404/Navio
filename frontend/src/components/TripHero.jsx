@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import TripTitle from './TripTitle'
 
 // Longer summaries start clamped to two lines
 const CLAMP_AT = 160
 
-export default function TripHero({ eyebrow, title, summary, stats = [], credit }) {
+export default function TripHero({ eyebrow, title, summary, stats = [], credit, onRename }) {
   const [expanded, setExpanded] = useState(false)
   const long = summary?.length > CLAMP_AT
 
@@ -13,9 +14,7 @@ export default function TripHero({ eyebrow, title, summary, stats = [], credit }
         {eyebrow && (
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500">{eyebrow}</p>
         )}
-        <h1 className="mt-1.5 font-display text-3xl font-semibold leading-[1.05] tracking-tight text-gray-900 sm:text-[38px]">
-          {title}
-        </h1>
+        <TripTitle title={title} onRename={onRename} />
         {summary && (
           <>
             <p className={`mt-2.5 max-w-[62ch] text-[14.5px] leading-relaxed text-pretty text-gray-600 ${long && !expanded ? 'line-clamp-2' : ''}`}>

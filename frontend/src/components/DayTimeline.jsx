@@ -1,4 +1,5 @@
 import { formatSpan, getSlotMeta } from '../lib/itinerary'
+import { stopKey } from '../lib/visited'
 
 const LABEL = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400'
 
@@ -108,10 +109,10 @@ export default function DayTimeline({
   day, totalDays, blocks, tripSlots, filters, onToggleFilter, onClearFilters,
   visited, onToggleVisited, prevLabel, nextLabel, onPrev, onNext,
 }) {
-  const keyOf  = place => `${day.day}:${place.place}`
+  const keyOf  = place => stopKey(day.day, place)
   const places = day.slots.flatMap(slot => slot.places)
   const shown  = blocks.reduce((n, block) => n + block.places.length, 0)
-  const done   = places.filter(place => visited[keyOf(place)]).length
+  const done   = places.filter(place => visited.has(keyOf(place))).length
   const span   = formatSpan(day.slots[0]?.startTime, day.slots[day.slots.length - 1]?.endTime)
 
   return (
@@ -175,6 +176,9 @@ export default function DayTimeline({
       )}
 
       <div className="px-5.5 pb-5.5 pt-1.5">
+        {places.length === 0 && (
+          <p className="pt-6 text-center text-sm text-gray-400">No stops on this day.</p>
+        )}
         {blocks.map((block, i) => {
           const meta      = getSlotMeta(block.slot)
           const blockSpan = formatSpan(block.startTime, block.endTime)
@@ -194,7 +198,7 @@ export default function DayTimeline({
                     place={place}
                     meta={meta}
                     isLast={place.num === shown}
-                    done={Boolean(visited[keyOf(place)])}
+                    done={visited.has(keyOf(place))}
                     onToggle={onToggleVisited && (() => onToggleVisited(keyOf(place)))}
                   />
                 ))}
