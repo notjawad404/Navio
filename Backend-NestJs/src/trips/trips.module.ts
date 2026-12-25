@@ -5,6 +5,8 @@ import { Review, ReviewSchema } from '../reviews/review.schema.js';
 import { AiPlanService } from './ai-plan/ai-plan.service.js';
 import { PlanUsage, PlanUsageSchema } from './ai-plan/plan-usage.schema.js';
 import { PlanUsageService } from './ai-plan/plan-usage.service.js';
+import { SharedTripsController } from './sharing/shared-trips.controller.js';
+import { SharingService } from './sharing/sharing.service.js';
 import { Trip, TripSchema } from './trip.schema.js';
 import { TripsController } from './trips.controller.js';
 import { TripsService } from './trips.service.js';
@@ -18,8 +20,8 @@ import { TripsService } from './trips.service.js';
       { name: PlanUsage.name, schema: PlanUsageSchema },
     ]),
   ],
-  controllers: [TripsController],
-  providers: [TripsService, AiPlanService, PlanUsageService],
+  controllers: [TripsController, SharedTripsController],
+  providers: [TripsService, AiPlanService, PlanUsageService, SharingService],
   exports: [TripsService],
 })
 export class TripsModule {}

@@ -1,11 +1,5 @@
 import request from 'supertest';
-import {
-  createTestApp,
-  createUser,
-  FRONTEND_URL,
-  post,
-  type TestApp,
-} from './setup.js';
+import { createTestApp, createUser, post, type TestApp } from './setup.js';
 
 const TRIP = {
   destination: 'Kyoto',
@@ -95,7 +89,6 @@ describe('Trips (e2e)', () => {
     await as(http().get(path));
     await as(http().put(path).send({ name: 'Mine' }));
     await as(http().delete(path));
-    await as(http().get(`${path}/share`));
     await as(http().post(`${path}/ai-plan`));
     await as(http().post(`${path}/places`).send({ name: 'Temple' }));
 
@@ -103,7 +96,7 @@ describe('Trips (e2e)', () => {
     expect(list.body).toEqual([]);
   });
 
-  it('adds places, reviews and share links', async () => {
+  it('adds places and reviews', async () => {
     const { tripId } = await createTrip();
     const place = await post(t, `/trips/${tripId}/places`, { name: 'Temple' })
       .set('Cookie', owner)
@@ -120,11 +113,6 @@ describe('Trips (e2e)', () => {
     await post(t, `/trips/${tripId}/reviews`, { rating: 6 })
       .set('Cookie', stranger)
       .expect(400);
-
-    await http()
-      .get(`/api/trips/${tripId}/share`)
-      .set('Cookie', owner)
-      .expect(200, { tripId, shareUrl: `${FRONTEND_URL}/share/${tripId}` });
   });
 
   it("deletes a trip's places and reviews with it", async () => {

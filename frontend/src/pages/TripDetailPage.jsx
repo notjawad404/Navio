@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { tripsService, waitForAiPlan } from '../lib/trips'
 import { fetchDestinationInfo } from '../lib/destinationInfo'
 import { countStops } from '../lib/itinerary'
+import ShareTrip from '../components/ShareTrip'
 import GeneratingView from '../components/GeneratingView'
 import TripHero from '../components/TripHero'
 import TripItinerary from '../components/TripItinerary'
@@ -104,6 +105,8 @@ export default function TripDetailPage() {
         stats={stats}
         credit={plan ? 'Itinerary generated with Google Gemini.' : undefined}
       />
+
+      {plan && <ShareTrip key={`share-${tripId}`} tripId={tripId} initialToken={trip.shareToken} />}
 
       {plan ? (
         <TripItinerary

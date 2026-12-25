@@ -45,6 +45,9 @@ export class Trip {
 
   @Prop({ type: Date })
   aiPlanStartedAt?: Date;
+
+  @Prop({ type: String, unique: true, sparse: true })
+  shareToken?: string;
 }
 
 export const TripSchema = SchemaFactory.createForClass(Trip);
