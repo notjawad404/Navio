@@ -7,8 +7,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { AuthCode } from '../auth/auth-code.schema.js';
 import { verifyPassword } from '../auth/password.js';
-import { Place } from '../places/place.schema.js';
-import { Review } from '../reviews/review.schema.js';
 import { PlanUsage } from '../trips/ai-plan/plan-usage.schema.js';
 import { Trip } from '../trips/trip.schema.js';
 import { User } from '../users/user.schema.js';
@@ -19,8 +17,6 @@ export class AccountService {
   constructor(
     @InjectModel(User.name) private readonly users: Model<User>,
     @InjectModel(Trip.name) private readonly trips: Model<Trip>,
-    @InjectModel(Place.name) private readonly places: Model<Place>,
-    @InjectModel(Review.name) private readonly reviews: Model<Review>,
     @InjectModel(PlanUsage.name) private readonly usage: Model<PlanUsage>,
     @InjectModel(AuthCode.name) private readonly codes: Model<AuthCode>,
   ) {}
@@ -31,10 +27,6 @@ export class AccountService {
       .select('+avatar +avatarType')
       .orFail(new NotFoundException('User not found'));
     const trips = await this.trips.find({ userId }).sort({ createdAt: -1 });
-    const [places, reviews] = await Promise.all([
-      this.places.find({ tripId: { $in: trips.map((t) => t.tripId) } }),
-      this.reviews.find({ userId }),
-    ]);
 
     return {
       exportedAt: new Date(),
@@ -48,8 +40,6 @@ export class AccountService {
           : user.picture,
       },
       trips,
-      places,
-      reviews,
     };
   }
 
@@ -67,12 +57,7 @@ export class AccountService {
       throw new BadRequestException('Email does not match this account');
     }
 
-    const tripIds = await this.trips.distinct('tripId', { userId });
     await Promise.all([
-      this.places.deleteMany({ tripId: { $in: tripIds } }),
-      this.reviews.deleteMany({
-        $or: [{ userId }, { tripId: { $in: tripIds } }],
-      }),
       this.usage.deleteMany({ _id: { $regex: `^${userId}:` } }),
       this.codes.deleteMany({ email: user.email }),
     ]);

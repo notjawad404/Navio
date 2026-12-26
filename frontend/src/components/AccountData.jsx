@@ -51,7 +51,7 @@ export default function AccountData() {
 
       <div className="space-y-3">
         <p className="text-sm text-gray-500">
-          Download your profile, trips, places and reviews as a JSON file.
+          Download your profile and trips as a JSON file.
         </p>
         <button
           type="button"
@@ -65,7 +65,7 @@ export default function AccountData() {
 
       <div className="space-y-3 border-t border-gray-100 pt-5">
         <p className="text-sm text-gray-500">
-          Deleting your account permanently removes your profile, trips and reviews, and turns off your shared links. This can't be undone.
+          Deleting your account permanently removes your profile and trips, and turns off your shared links. This can't be undone.
         </p>
 
         {confirming ? (

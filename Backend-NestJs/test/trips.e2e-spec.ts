@@ -73,6 +73,15 @@ describe('Trips (e2e)', () => {
       .expect(404);
   });
 
+  it('has no places or reviews endpoints', async () => {
+    const { tripId } = await createTrip();
+    for (const path of ['places', 'reviews']) {
+      await post(t, `/trips/${tripId}/${path}`, { name: 'Temple', rating: 5 })
+        .set('Cookie', owner)
+        .expect(404);
+    }
+  });
+
   it('rejects invalid trips', async () => {
     for (const bad of [{ days: 15 }, { budget: 'Free' }, { destination: '' }]) {
       await post(t, '/trips', { ...TRIP, ...bad })
@@ -90,52 +99,9 @@ describe('Trips (e2e)', () => {
     await as(http().put(path).send({ name: 'Mine' }));
     await as(http().delete(path));
     await as(http().post(`${path}/ai-plan`));
-    await as(http().post(`${path}/places`).send({ name: 'Temple' }));
 
     const list = await http().get('/api/trips').set('Cookie', stranger);
     expect(list.body).toEqual([]);
-  });
-
-  it('adds places and reviews', async () => {
-    const { tripId } = await createTrip();
-    const place = await post(t, `/trips/${tripId}/places`, { name: 'Temple' })
-      .set('Cookie', owner)
-      .expect(201);
-    expect(place.body).toMatchObject({
-      tripId,
-      category: 'general',
-      notes: '',
-    });
-
-    await post(t, `/trips/${tripId}/reviews`, { rating: 5 })
-      .set('Cookie', stranger)
-      .expect(201);
-    await post(t, `/trips/${tripId}/reviews`, { rating: 6 })
-      .set('Cookie', stranger)
-      .expect(400);
-  });
-
-  it("deletes a trip's places and reviews with it", async () => {
-    const [gone, kept] = [await createTrip(), await createTrip()];
-    for (const { tripId } of [gone, kept]) {
-      await post(t, `/trips/${tripId}/places`, { name: 'Temple' })
-        .set('Cookie', owner)
-        .expect(201);
-      await post(t, `/trips/${tripId}/reviews`, { rating: 5 })
-        .set('Cookie', stranger)
-        .expect(201);
-    }
-
-    await http()
-      .delete(`/api/trips/${gone.tripId}`)
-      .set('Cookie', owner)
-      .expect(200);
-
-    for (const name of ['places', 'reviews']) {
-      const left = await t.db.collection(name).distinct('tripId');
-      expect(left).not.toContain(gone.tripId);
-      expect(left).toContain(kept.tripId);
-    }
   });
 
   it('generates once, falling back to the next model', async () => {

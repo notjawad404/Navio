@@ -91,7 +91,7 @@ While a plan generates, Navio shows information about the destination from Wikip
 | Tool | Used for |
 |---|---|
 | [NestJS 12](https://nestjs.com) | API and background plan generation |
-| [MongoDB](https://www.mongodb.com) and [Mongoose](https://mongoosejs.com) | Users, trips, places, reviews and profile photos |
+| [MongoDB](https://www.mongodb.com) and [Mongoose](https://mongoosejs.com) | Users, trips and profile photos |
 | [Passport](https://www.passportjs.org) | Google OAuth and JWT session cookie |
 | [Nodemailer](https://nodemailer.com) | Verification and password reset emails |
 | [Vitest](https://vitest.dev) and Supertest | End-to-end API tests |
@@ -122,9 +122,8 @@ Navio/
 │   │   ├── auth/           # Email + password, Google, session cookie
 │   │   ├── users/          # Profile and avatar
 │   │   ├── account/        # Data export and account deletion
-│   │   ├── trips/          # Trips and AI plan generation
-│   │   ├── places/
-│   │   └── reviews/
+│   │   ├── trips/          # Trips, sharing and AI plan generation
+│   │   └── place-search/   # Finding map pins
 │   └── test/               # End-to-end tests
 └── backend/                # Previous AWS Lambda backend, no longer used by the frontend
 ```
@@ -158,8 +157,6 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | PUT | `/api/trips/{tripId}/itinerary` | Yes | Save edited days and their visited stops |
 | PUT | `/api/trips/{tripId}/visited` | Yes | Mark stops as visited or not |
 | POST | `/api/trips/{tripId}/ai-plan/days/{day}` | Yes | Regenerate one day, with optional `instructions` (returns `202`, `409` while another part is generating) |
-| POST | `/api/trips/{tripId}/places` | Yes | Add a place to a trip |
-| POST | `/api/trips/{tripId}/reviews` | Yes | Add a review to a trip |
 | POST | `/api/trips/{tripId}/share` | Yes | Share a trip and get its `shareToken` |
 | DELETE | `/api/trips/{tripId}/share` | Yes | Stop sharing a trip |
 | GET | `/api/place-search?q=` | Yes | Find places by name, optionally near `lat` and `lng` |
@@ -167,8 +164,6 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | POST | `/api/shared/{token}/copy` | Yes | Save a copy of a shared trip |
 
 The frontend starts generation with `POST /api/trips/{tripId}/ai-plan`, then polls `GET /api/trips/{tripId}` every 3 seconds until `aiPlanStatus` is `ready` or `failed`.
-
-The places and reviews endpoints are API-only and aren't used by the web app.
 
 ## Getting started
 
@@ -229,6 +224,8 @@ The tests need a MongoDB server and create their own temporary databases on it. 
 cd Backend-NestJs
 npm run test:e2e
 ```
+
+GitHub Actions runs these tests, both linters and both builds on every pull request.
 
 ### Deploy
 
