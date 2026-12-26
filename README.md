@@ -65,6 +65,7 @@ While a plan generates, Navio shows information about the destination from Wikip
 - Continue with Google, linked to an existing account with the same email
 - Forgot-password flow using an emailed reset code
 - Update your name and change or set your password
+- Changing or resetting the password signs out all other devices
 - Upload a profile photo (up to 2 MB)
 
 ## Tools and technologies

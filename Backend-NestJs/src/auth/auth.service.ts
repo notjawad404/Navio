@@ -117,8 +117,9 @@ export class AuthService {
     await this.users.setPassword(userId, await hashPassword(dto.newPassword));
   }
 
-  setSessionCookie(res: Response, user: AuthUser) {
-    const token = this.jwt.sign({ sub: user.id, email: user.email });
+  async setSessionCookie(res: Response, user: AuthUser) {
+    const v = await this.users.getSessionVersion(user.id);
+    const token = this.jwt.sign({ sub: user.id, email: user.email, v });
     res.cookie(SESSION_COOKIE, token, {
       httpOnly: true,
       secure: this.config.get('COOKIE_SECURE') === 'true',

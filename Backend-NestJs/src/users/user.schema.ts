@@ -23,6 +23,10 @@ export class User {
   @Prop({ type: String, select: false })
   passwordHash?: string;
 
+  // Raised with every new password, which ends the sessions signed before it
+  @Prop({ type: Number, default: 0 })
+  sessionVersion: number;
+
   @Prop({ type: String, unique: true, sparse: true })
   googleId?: string;
 

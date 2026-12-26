@@ -77,14 +77,31 @@ export class UsersService {
   }
 
   setPassword(id: string, passwordHash: string) {
-    return this.users.updateOne({ _id: id }, { $set: { passwordHash } }).exec();
+    return this.users
+      .updateOne(
+        { _id: id },
+        { $set: { passwordHash }, $inc: { sessionVersion: 1 } },
+      )
+      .exec();
   }
 
   // Receiving an emailed code proves the person owns the email
   setPasswordByEmail(email: string, passwordHash: string) {
     return this.users
-      .updateOne({ email }, { $set: { passwordHash, emailVerified: true } })
+      .updateOne(
+        { email },
+        {
+          $set: { passwordHash, emailVerified: true },
+          $inc: { sessionVersion: 1 },
+        },
+      )
       .exec();
+  }
+
+  // null when the account no longer exists
+  async getSessionVersion(id: string) {
+    const user = await this.users.findById(id).select('sessionVersion').lean();
+    return user && (user.sessionVersion ?? 0);
   }
 
   async getProfile(id: string) {

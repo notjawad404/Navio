@@ -199,12 +199,12 @@ describe('Auth and profile (e2e)', () => {
       }).set('Cookie', cookie);
     await change('Wrong#2026').expect(400);
     await change(PASSWORD).expect(204);
-    await signIn(t, email, 'Changed#2026');
+    const renewed = await signIn(t, email, 'Changed#2026');
 
     const upload = (data: Buffer, contentType: string) =>
       http()
         .post('/api/users/me/avatar')
-        .set('Cookie', cookie)
+        .set('Cookie', renewed)
         .attach('file', data, { filename: 'x', contentType });
     await upload(PNG, 'image/png').expect(201);
     await upload(Buffer.from('<svg/>'), 'image/svg+xml').expect(400);
