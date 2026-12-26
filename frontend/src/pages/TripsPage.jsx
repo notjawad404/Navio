@@ -8,6 +8,9 @@ import { clearVisited } from '../lib/visited'
 const UNDO_MS  = 5000
 const MAX_TAGS = 3
 
+// How often trips that are still generating are checked
+const REFRESH_MS = 5000
+
 const STATES = {
   ready:      { label: 'Itinerary ready',   pill: 'bg-green-50 text-green-700', dot: 'bg-green-600' },
   generating: { label: 'Generating…',       pill: 'bg-amber-50 text-amber-700', dot: 'bg-amber-500 animate-pulse' },
@@ -185,6 +188,27 @@ export default function TripsPage() {
       .catch(err  => setError(err.message))
       .finally(()  => setLoading(false))
   }, [])
+
+  const generatingIds = trips.filter(trip => planState(trip) === 'generating').map(trip => trip.tripId).join()
+
+  useEffect(() => {
+    if (!generatingIds) return
+    let ignore = false
+
+    const refresh = async () => {
+      if (document.hidden) return
+      const results = await Promise.allSettled(generatingIds.split(',').map(id => tripsService.getById(id)))
+      if (ignore) return
+      const latest = new Map(results.filter(r => r.value).map(r => [r.value.tripId, r.value]))
+      setTrips(prev => prev.map(trip => latest.get(trip.tripId) ?? trip))
+    }
+
+    const timer = setInterval(refresh, REFRESH_MS)
+    return () => {
+      ignore = true
+      clearInterval(timer)
+    }
+  }, [generatingIds])
 
   // A delete that never got undone still has to go out when the page or tab closes
   useEffect(() => {
