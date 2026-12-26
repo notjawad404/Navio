@@ -74,7 +74,7 @@ export default function SharedTripPage({ onSignIn }) {
         credit="Itinerary generated with Google Gemini."
       />
 
-      <div>
+      <div className="print:hidden">
         <button
           type="button"
           onClick={onSignIn ?? saveCopy}

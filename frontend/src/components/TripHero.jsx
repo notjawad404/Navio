@@ -17,14 +17,14 @@ export default function TripHero({ eyebrow, title, summary, stats = [], credit, 
         <TripTitle title={title} onRename={onRename} />
         {summary && (
           <>
-            <p className={`mt-2.5 max-w-[62ch] text-[14.5px] leading-relaxed text-pretty text-gray-600 ${long && !expanded ? 'line-clamp-2' : ''}`}>
+            <p className={`mt-2.5 max-w-[62ch] text-[14.5px] leading-relaxed text-pretty text-gray-600 ${long && !expanded ? 'line-clamp-2 print:line-clamp-none' : ''}`}>
               {summary}
             </p>
             {long && (
               <button
                 type="button"
                 onClick={() => setExpanded(v => !v)}
-                className="mt-1.5 text-[13px] font-medium text-indigo-600 hover:text-indigo-700"
+                className="mt-1.5 text-[13px] font-medium text-indigo-600 hover:text-indigo-700 print:hidden"
               >
                 {expanded ? 'Show less' : 'Read more'}
               </button>

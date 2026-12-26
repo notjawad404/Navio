@@ -67,7 +67,7 @@ export default function Header() {
   }, [])
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/90 backdrop-blur-md print:hidden">
       <div className="page-container">
         <div className="flex h-15 items-center gap-7">
 

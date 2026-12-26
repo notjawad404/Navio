@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import TripMap from './TripMap'
 import TripOverview, { AreaSplit } from './TripOverview'
 import DayEditor from './DayEditor'
+import PrintItinerary from './PrintItinerary'
 import RegenerateDay from './RegenerateDay'
 import DayTimeline, { DayGlance } from './DayTimeline'
 import { dateOfDay } from '../lib/dates'
@@ -177,7 +178,9 @@ export default function TripItinerary({ plan, startDate, tripId, interests, note
 
   return (
     <div ref={rootRef}>
-      <div className="sticky top-15 z-30 -mx-(--page-gutter) border-b border-gray-200 bg-gray-50/90 px-(--page-gutter) py-2.5 backdrop-blur-md">
+      <PrintItinerary plan={plan} startDate={startDate} />
+
+      <div className="sticky top-15 z-30 -mx-(--page-gutter) border-b border-gray-200 bg-gray-50/90 px-(--page-gutter) py-2.5 backdrop-blur-md print:hidden">
         <div ref={stripRef} className="no-scrollbar relative flex gap-2 overflow-x-auto py-0.5">
           <button
             type="button"
@@ -253,7 +256,7 @@ export default function TripItinerary({ plan, startDate, tripId, interests, note
         )}
       </div>
 
-      <div className="mt-5 grid items-start gap-4.5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div className="mt-5 grid items-start gap-4.5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] print:hidden">
         <div className="flex min-w-0 flex-col gap-4.5">
           {asking && current && !draft && (
             <RegenerateDay key={view} day={view} onSubmit={regenerate} onClose={() => setAsking(false)} />
