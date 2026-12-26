@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useMatch, useNavigate } from 'react-router-dom'
-import { AuthProvider, useAuth } from './context/AuthContext'
+import { useAuth } from './context/auth'
+import { AuthProvider } from './context/AuthContext'
 import LandingPage from './pages/LandingPage'
 import AuthFlow from './components/auth/AuthFlow'
 import Layout from './components/layout/Layout'

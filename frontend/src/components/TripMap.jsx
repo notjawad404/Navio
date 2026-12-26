@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import MapLifecycle from './MapLifecycle'
 import { getSlotMeta } from '../lib/itinerary'
 
 const ACCENT = '#4f46e5'
@@ -49,17 +50,6 @@ function FitBounds({ stops, recenter }) {
   return null
 }
 
-// The card changes height between breakpoints, which Leaflet doesn't notice on its own
-function WatchSize() {
-  const map = useMap()
-  useEffect(() => {
-    const observer = new ResizeObserver(() => map.invalidateSize())
-    observer.observe(map.getContainer())
-    return () => observer.disconnect()
-  }, [map])
-  return null
-}
-
 function StopPopup({ stop, detail }) {
   return (
     <Popup>
@@ -94,7 +84,7 @@ export default function TripMap({ stops, numbered, highlightDay = 0, recenter = 
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <FitBounds stops={stops} recenter={recenter} />
-      <WatchSize />
+      <MapLifecycle />
 
       {route.length > 1 && (
         <Polyline
