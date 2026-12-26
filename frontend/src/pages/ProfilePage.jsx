@@ -90,7 +90,7 @@ export default function ProfilePage() {
         currentPassword: userAttrs?.hasPassword ? pw.current : undefined,
         newPassword: pw.next,
       })
-      setPwSuccess('Password updated successfully.')
+      setPwSuccess('Password updated. Your other devices have been signed out.')
       setPw({ current: '', next: '', confirm: '' })
       await reload()
     } catch (err) {

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react'
-import { api } from '../lib/api'
+import { api, SIGNED_OUT } from '../lib/api'
 
 const AuthContext = createContext(null)
 
@@ -18,6 +18,12 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => { loadUser() }, [])
+
+  useEffect(() => {
+    const clearUser = () => setUserAttrs(null)
+    window.addEventListener(SIGNED_OUT, clearUser)
+    return () => window.removeEventListener(SIGNED_OUT, clearUser)
+  }, [])
 
   const signOut = async () => {
     await api.post('/auth/logout')

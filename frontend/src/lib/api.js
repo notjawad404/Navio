@@ -2,6 +2,8 @@ const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
 
 export const googleLoginUrl = `${BASE_URL}/auth/google`
 
+export const SIGNED_OUT = 'navio:signed-out'
+
 async function request(method, path, body) {
   const isForm = body instanceof FormData
 
@@ -15,6 +17,9 @@ async function request(method, path, body) {
   })
 
   if (!res.ok) {
+    // On sign-in, 401 only means a wrong password
+    if (res.status === 401 && path !== '/auth/login') window.dispatchEvent(new Event(SIGNED_OUT))
+
     const error = await res.json().catch(() => ({ message: res.statusText }))
     // Validation errors come back as a list of messages
     const message = Array.isArray(error.message) ? error.message.join('. ') : error.message

@@ -80,7 +80,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const user = await this.auth.login(dto);
-    this.auth.setSessionCookie(res, user);
+    await this.auth.setSessionCookie(res, user);
     return this.users.getProfile(user.id);
   }
 
@@ -104,11 +104,14 @@ export class AuthController {
   @HttpCode(204)
   @Throttle(STRICT)
   @UseGuards(JwtAuthGuard)
-  changePassword(
+  async changePassword(
     @CurrentUser() user: AuthUser,
     @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    return this.auth.changePassword(user.id, dto);
+    await this.auth.changePassword(user.id, dto);
+    // Every session just ended, so this device gets a new one
+    await this.auth.setSessionCookie(res, user);
   }
 
   @Get('google')
@@ -121,8 +124,8 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
   @UseFilters(OAuthRedirectFilter)
-  googleCallback(@CurrentUser() user: AuthUser, @Res() res: Response) {
-    this.auth.setSessionCookie(res, user);
+  async googleCallback(@CurrentUser() user: AuthUser, @Res() res: Response) {
+    await this.auth.setSessionCookie(res, user);
     res.redirect(this.config.getOrThrow<string>('FRONTEND_URL'));
   }
 
