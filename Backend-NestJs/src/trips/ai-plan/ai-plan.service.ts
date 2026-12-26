@@ -1,8 +1,15 @@
-import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, type UpdateQuery } from 'mongoose';
 import { Trip } from '../trip.schema.js';
+import { buildDayPrompt, parseDay, planDays } from './day-prompt.js';
 import { buildPrompt, parsePlan, PLAN_SCHEMA } from './plan-prompt.js';
 import { PlanUsageService } from './plan-usage.service.js';
 
@@ -39,11 +46,64 @@ export class AiPlanService implements OnModuleInit {
           aiPlanStatus: 'failed',
           aiPlanError: 'Generation was interrupted. Please try again.',
         },
+        $unset: { aiPlanDay: 1 },
       },
     );
   }
 
   async start(userId: string, tripId: string) {
+    const usageId = await this.claim(userId, tripId);
+    if (usageId) {
+      void this.generate(tripId, usageId, buildPrompt, (raw) => {
+        const plan = parsePlan(raw);
+        return plan && { $set: { aiPlan: plan } };
+      });
+    } else {
+      this.logger.log(`Plan already generating for trip: ${tripId}`);
+    }
+
+    return { tripId, status: 'generating' };
+  }
+
+  async startDay(
+    userId: string,
+    trip: Trip,
+    day: number,
+    instructions?: string,
+  ) {
+    const { tripId } = trip;
+    const index = planDays(trip.aiPlan).findIndex((d) => d.day === day);
+    if (index === -1) {
+      throw new NotFoundException('This trip has no itinerary for that day');
+    }
+
+    const usageId = await this.claim(userId, tripId, day);
+    if (usageId) {
+      void this.generate(
+        tripId,
+        usageId,
+        (current) => buildDayPrompt(current, day, instructions),
+        (raw) => {
+          const newDay = parseDay(raw, day);
+          return (
+            newDay && {
+              $set: { [`aiPlan.days.${index}`]: newDay },
+              $pull: { visited: { $regex: `^${day}:` } },
+            }
+          );
+        },
+      );
+    } else if (!(await this.trips.exists({ tripId, aiPlanDay: day }))) {
+      throw new ConflictException(
+        'Another part of this itinerary is being generated. Please wait for it to finish.',
+      );
+    }
+
+    return { tripId, status: 'generating' };
+  }
+
+  // Returns the usage id to charge, or null when the trip is already generating
+  private async claim(userId: string, tripId: string, day?: number) {
     const now = Date.now();
     const notGenerating = {
       tripId,
@@ -52,33 +112,40 @@ export class AiPlanService implements OnModuleInit {
         { aiPlanStartedAt: { $lt: new Date(now - STALE_AFTER_MS) } },
       ],
     };
+    if (!(await this.trips.exists(notGenerating))) return null;
 
-    if (await this.trips.exists(notGenerating)) {
-      const usageId = await this.usage.take(userId);
+    const usageId = await this.usage.take(userId);
+    const started = {
+      aiPlanStatus: 'generating',
+      aiPlanStartedAt: new Date(now),
+    };
 
-      // Conditional so a double-click can't start two workers for the same trip
-      const claimed = await this.trips.findOneAndUpdate(notGenerating, {
-        $set: { aiPlanStatus: 'generating', aiPlanStartedAt: new Date(now) },
-        $unset: { aiPlanError: 1 },
-      });
+    // Conditional so a double-click can't start two workers for the same trip
+    const claimed = await this.trips.findOneAndUpdate(
+      notGenerating,
+      day === undefined
+        ? { $set: started, $unset: { aiPlanError: 1, aiPlanDay: 1 } }
+        : { $set: { ...started, aiPlanDay: day }, $unset: { aiPlanError: 1 } },
+    );
+    if (claimed) return usageId;
 
-      if (claimed) void this.generate(tripId, usageId);
-      else await this.usage.giveBack(usageId);
-    } else {
-      this.logger.log(`Plan already generating for trip: ${tripId}`);
-    }
-
-    return { tripId, status: 'generating' };
+    await this.usage.giveBack(usageId);
+    return null;
   }
 
-  private async generate(tripId: string, usageId: string) {
+  private async generate(
+    tripId: string,
+    usageId: string,
+    toPrompt: (trip: Trip) => string,
+    toUpdate: (raw: string) => UpdateQuery<Trip> | null,
+  ) {
     try {
       const trip = await this.trips.findOne({ tripId }).lean();
       if (!trip) return;
 
       this.logger.log(`Generating plan for trip: ${tripId}, ${trip.days} days`);
 
-      const raw = await this.callGemini(buildPrompt(trip));
+      const raw = await this.callGemini(toPrompt(trip));
       if (!raw) {
         await this.usage.giveBack(usageId);
         await this.markFailed(
@@ -88,8 +155,8 @@ export class AiPlanService implements OnModuleInit {
         return;
       }
 
-      const plan = parsePlan(raw);
-      if (!plan) {
+      const update = toUpdate(raw);
+      if (!update) {
         this.logger.error(
           `Unparseable plan (${raw.length} chars) for trip: ${tripId}`,
         );
@@ -104,8 +171,9 @@ export class AiPlanService implements OnModuleInit {
       await this.trips.updateOne(
         { tripId },
         {
-          $set: { aiPlan: plan, aiPlanStatus: 'ready' },
-          $unset: { aiPlanError: 1 },
+          ...update,
+          $set: { ...update.$set, aiPlanStatus: 'ready' },
+          $unset: { aiPlanError: 1, aiPlanDay: 1 },
         },
       );
       this.logger.log(`Plan saved for trip: ${tripId}`);
@@ -124,7 +192,10 @@ export class AiPlanService implements OnModuleInit {
     return this.trips
       .updateOne(
         { tripId },
-        { $set: { aiPlanStatus: 'failed', aiPlanError: message } },
+        {
+          $set: { aiPlanStatus: 'failed', aiPlanError: message },
+          $unset: { aiPlanDay: 1 },
+        },
       )
       .exec();
   }

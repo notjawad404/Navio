@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import TripMap from './TripMap'
 import TripOverview, { AreaSplit } from './TripOverview'
 import DayEditor from './DayEditor'
+import RegenerateDay from './RegenerateDay'
 import DayTimeline, { DayGlance } from './DayTimeline'
 import { countStops, normalizeDay, slotsInPlan } from '../lib/itinerary'
 import { fromDraft, toDraft } from '../lib/itineraryEdit'
-import { tripsService } from '../lib/trips'
+import { tripsService, waitForAiPlan } from '../lib/trips'
 import { useVisited } from '../lib/visited'
 
 // Header height, so switching views lands the day strip right under it
@@ -22,12 +23,16 @@ const chipClass = (active, layout) =>
     active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
   }`
 
-export default function TripItinerary({ plan, tripId, interests, notes, savedVisited, onSaved, readOnly }) {
+export default function TripItinerary({ plan, tripId, interests, notes, savedVisited, generatingDay, onSaved, readOnly }) {
   const [draft, setDraft]        = useState(null) // edited days, null while not editing
   const [changed, setChanged]    = useState(false)
   const [openStop, setOpenStop]  = useState(null)
   const [saving, setSaving]      = useState(false)
   const [saveError, setSaveError] = useState('')
+
+  const [newDay, setNewDay]      = useState(generatingDay) // day being regenerated
+  const [asking, setAsking]      = useState(false)
+  const [dayError, setDayError]  = useState('')
 
   const planDays   = draft ?? plan.days
   const days       = useMemo(() => (planDays || []).map(day => normalizeDay(day)), [planDays])
@@ -82,8 +87,33 @@ export default function TripItinerary({ plan, tripId, interests, notes, savedVis
     return () => window.removeEventListener('beforeunload', warn)
   }, [changed])
 
+  const showUpdated = useEffectEvent(trip => {
+    replace(trip.visited)
+    onSaved(trip)
+  })
+
+  useEffect(() => {
+    if (!newDay) return
+    const request = new AbortController()
+
+    waitForAiPlan(tripId, request.signal)
+      .then(trip => { if (trip) showUpdated(trip) })
+      .catch(err => { if (!request.signal.aborted) setDayError(err.message) })
+      .finally(() => { if (!request.signal.aborted) setNewDay(undefined) })
+
+    return () => request.abort()
+  }, [newDay, tripId])
+
+  const regenerate = async instructions => {
+    await tripsService.regenerateDay(tripId, view, instructions)
+    setAsking(false)
+    setDayError('')
+    setNewDay(view)
+  }
+
   const go = next => {
     setView(next)
+    setAsking(false)
     setOpenStop(null)
     setFilters([])
     setHover(0)
@@ -93,6 +123,8 @@ export default function TripItinerary({ plan, tripId, interests, notes, savedVis
 
   const startEditing = () => {
     setDraft(toDraft(plan.days, visited))
+    setAsking(false)
+    setDayError('')
     setFilters([])
     if (!current) go(days[0].day)
   }
@@ -190,16 +222,29 @@ export default function TripItinerary({ plan, tripId, interests, notes, savedVis
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={startEditing}
-                className={`${EDIT_BUTTON} border-gray-200 bg-white text-gray-700 hover:border-indigo-200 hover:text-indigo-600`}
-              >
-                Edit itinerary
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={startEditing}
+                  disabled={Boolean(newDay)}
+                  className={`${EDIT_BUTTON} border-gray-200 bg-white text-gray-700 hover:border-indigo-200 hover:text-indigo-600`}
+                >
+                  Edit itinerary
+                </button>
+                {current && (
+                  <button
+                    type="button"
+                    onClick={() => setAsking(true)}
+                    disabled={Boolean(newDay) || asking}
+                    className={`${EDIT_BUTTON} border-gray-200 bg-white text-gray-700 hover:border-indigo-200 hover:text-indigo-600`}
+                  >
+                    Regenerate day {view}
+                  </button>
+                )}
+              </>
             )}
-            {(saveError || visitedError) && (
-              <p role="alert" className="text-[13px] text-red-600">{saveError || visitedError}</p>
+            {(saveError || visitedError || dayError) && (
+              <p role="alert" className="text-[13px] text-red-600">{saveError || visitedError || dayError}</p>
             )}
           </div>
         )}
@@ -207,6 +252,14 @@ export default function TripItinerary({ plan, tripId, interests, notes, savedVis
 
       <div className="mt-5 grid items-start gap-4.5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4.5">
+          {asking && current && !draft && (
+            <RegenerateDay key={view} day={view} onSubmit={regenerate} onClose={() => setAsking(false)} />
+          )}
+          {newDay && (
+            <p role="status" className="rounded-2xl border border-indigo-100 bg-indigo-50/60 px-5 py-4 text-[13.5px] text-gray-700">
+              Writing a new day {newDay}. This can take a few minutes, and it keeps going if you leave this page.
+            </p>
+          )}
           {current && draft ? (
             <fieldset disabled={saving} className="min-w-0">
               <DayEditor
@@ -227,7 +280,7 @@ export default function TripItinerary({ plan, tripId, interests, notes, savedVis
               onToggleFilter={toggleFilter}
               onClearFilters={() => setFilters([])}
               visited={visited}
-              onToggleVisited={readOnly ? undefined : toggle}
+              onToggleVisited={readOnly || newDay === view ? undefined : toggle}
               prevLabel={prev ? `Day ${prev.day}` : 'Overview'}
               nextLabel={next ? `Day ${next.day}` : 'Overview'}
               onPrev={() => go(prev ? prev.day : 0)}

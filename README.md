@@ -18,7 +18,7 @@ Navio is built with React on the frontend and a NestJS API with MongoDB on the b
 - Each plan includes a trip summary, a theme and neighbourhood for every day, daily and general tips, and an estimated cost
 - Generation runs in the background, so you can leave the page and the plan keeps building
 - If a Gemini model fails or times out, the next model in the list is tried
-- Each user can generate 10 plans a day by default, resetting at midnight UTC. Attempts where no model answers don't count
+- Each user can generate 10 plans a day by default, resetting at midnight UTC. Regenerating a single day counts as one plan. Attempts where no model answers don't count
 
 ### Destination spelling check
 
@@ -42,6 +42,7 @@ While a plan generates, Navio shows information about the destination from Wikip
 - **Interactive maps:** see the whole trip, preview a day's route by hovering over it, or open a day for numbered pins colour-coded by time of day
 - **Visited checkmarks:** tick off stops and track progress for each day, saved to your account
 - **Editing:** reorder, change, add or remove stops and move them between days. Nothing is saved until you choose Save changes
+- **Regenerate a day:** have AI write a new version of one day, with an optional note on what you'd like instead. The rest of the trip stays as it is
 
 ### Trip management
 
@@ -145,6 +146,7 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | POST | `/api/trips/{tripId}/ai-plan` | Yes | Start plan generation (returns `202`, or `429` past the daily limit) |
 | PUT | `/api/trips/{tripId}/itinerary` | Yes | Save edited days and their visited stops |
 | PUT | `/api/trips/{tripId}/visited` | Yes | Mark stops as visited or not |
+| POST | `/api/trips/{tripId}/ai-plan/days/{day}` | Yes | Regenerate one day, with optional `instructions` (returns `202`, `409` while another part is generating) |
 | POST | `/api/trips/{tripId}/places` | Yes | Add a place to a trip |
 | POST | `/api/trips/{tripId}/reviews` | Yes | Add a review to a trip |
 | POST | `/api/trips/{tripId}/share` | Yes | Share a trip and get its `shareToken` |

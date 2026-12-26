@@ -44,7 +44,7 @@ async function canReuse(tripId) {
   }
 }
 
-function ResultView({ plan, tripMeta, onReset, tripId }) {
+function ResultView({ plan, tripMeta, onReset, tripId, onSaved }) {
   const stops = countStops(plan.days)
 
   return (
@@ -69,6 +69,7 @@ function ResultView({ plan, tripMeta, onReset, tripId }) {
         tripId={tripId}
         interests={tripMeta.interests}
         notes={tripMeta.notes}
+        onSaved={onSaved}
       />
 
       {/* Actions */}
@@ -252,7 +253,7 @@ export default function PlanPage() {
   )
 
   if (stage === 'result') return (
-    <ResultView plan={plan} tripMeta={form} onReset={reset} tripId={tripId} />
+    <ResultView plan={plan} tripMeta={form} onReset={reset} tripId={tripId} onSaved={trip => setPlan(trip.aiPlan)} />
   )
 
   const destination  = form.destination.trim()

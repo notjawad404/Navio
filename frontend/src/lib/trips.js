@@ -14,6 +14,7 @@ export const tripsService = {
   saveItinerary:  (tripId, data)  => api.put(`/trips/${tripId}/itinerary`, data),
   setVisited:     (tripId, stops, visited) => api.put(`/trips/${tripId}/visited`, { stops, visited }),
   generateAiPlan: (tripId)        => api.post(`/trips/${tripId}/ai-plan`),
+  regenerateDay:  (tripId, day, instructions) => api.post(`/trips/${tripId}/ai-plan/days/${day}`, { instructions }),
 }
 
 export const sharedTripsService = {

@@ -46,6 +46,10 @@ export class Trip {
   @Prop({ type: Date })
   aiPlanStartedAt?: Date;
 
+  // Set while a single day is being regenerated
+  @Prop({ type: Number })
+  aiPlanDay?: number;
+
   @Prop({ type: String, unique: true, sparse: true })
   shareToken?: string;
 
