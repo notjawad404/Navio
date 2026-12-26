@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import AccountData from '../components/AccountData'
 import { useAuth } from '../context/auth'
 import { api } from '../lib/api'
 import { passwordRules } from '../lib/password'
@@ -285,6 +286,8 @@ export default function ProfilePage() {
           {pwLoading ? 'Updating…' : 'Update Password'}
         </button>
       </form>
+
+      <AccountData />
     </div>
   )
 }
