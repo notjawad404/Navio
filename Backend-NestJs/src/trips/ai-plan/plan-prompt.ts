@@ -1,6 +1,6 @@
 import type { Trip } from '../trip.schema.js';
 
-type PromptTrip = Pick<
+export type PromptTrip = Pick<
   Trip,
   'destination' | 'days' | 'budget' | 'travelStyle' | 'interests' | 'notes'
 >;

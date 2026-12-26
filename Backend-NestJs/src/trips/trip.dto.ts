@@ -50,4 +50,11 @@ export class CreateTripDto {
   status?: string;
 }
 
+export class RegenerateDayDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  instructions?: string;
+}
+
 export class UpdateTripDto extends PartialType(CreateTripDto) {}

@@ -122,6 +122,7 @@ export default function TripDetailPage() {
           interests={trip.interests}
           notes={trip.notes}
           savedVisited={trip.visited}
+          generatingDay={trip.aiPlanStatus === 'generating' ? trip.aiPlanDay : undefined}
           onSaved={setTrip}
         />
       ) : (

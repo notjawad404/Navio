@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseIntPipe,
   Post,
   Put,
   UseGuards,
@@ -18,7 +19,7 @@ import { AiPlanService } from './ai-plan/ai-plan.service.js';
 import { MarkVisitedDto, SaveItineraryDto } from './itinerary/itinerary.dto.js';
 import { ItineraryService } from './itinerary/itinerary.service.js';
 import { SharingService } from './sharing/sharing.service.js';
-import { CreateTripDto, UpdateTripDto } from './trip.dto.js';
+import { CreateTripDto, RegenerateDayDto, UpdateTripDto } from './trip.dto.js';
 import { TripsService } from './trips.service.js';
 
 @Controller('trips')
@@ -69,6 +70,19 @@ export class TripsController {
   ) {
     await this.trips.findOwned(user.id, tripId);
     return this.aiPlan.start(user.id, tripId);
+  }
+
+  @Post(':tripId/ai-plan/days/:day')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async regenerateDay(
+    @CurrentUser() user: AuthUser,
+    @Param('tripId') tripId: string,
+    @Param('day', ParseIntPipe) day: number,
+    @Body() dto: RegenerateDayDto,
+  ) {
+    const trip = await this.trips.findOwned(user.id, tripId);
+    return this.aiPlan.startDay(user.id, trip, day, dto.instructions?.trim());
   }
 
   @Put(':tripId/itinerary')
