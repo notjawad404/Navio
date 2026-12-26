@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { tripsService } from '../lib/trips'
+import { formatRange } from '../lib/dates'
 import { clearVisited } from '../lib/visited'
 
 // How long a deleted trip can be brought back before the delete is sent
@@ -121,6 +122,9 @@ function TripCard({ trip, onDelete }) {
           <h2 className="mt-1 font-display text-[22px] font-semibold leading-tight tracking-tight text-pretty text-gray-900">
             {trip.name}
           </h2>
+          {trip.startDate && (
+            <p className="mt-1 text-[13px] text-gray-500">{formatRange(trip.startDate, trip.days)}</p>
+          )}
         </div>
 
         <div className="grid grid-cols-3 rounded-xl border border-gray-100 bg-gray-50/60">

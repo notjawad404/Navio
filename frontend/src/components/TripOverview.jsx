@@ -1,3 +1,4 @@
+import { dateOfDay } from '../lib/dates'
 import { formatSpan, toMinutes } from '../lib/itinerary'
 
 const LABEL = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400'
@@ -19,7 +20,7 @@ function spanBar(startTime, endTime) {
   return { left: `${pct(start)}%`, width: `${Math.max(pct(end) - pct(start), 2)}%` }
 }
 
-function DayRow({ day, first, active, onHover, onOpen }) {
+function DayRow({ day, date, first, active, onHover, onOpen }) {
   const places    = day.slots.flatMap(slot => slot.places)
   const startTime = day.slots[0]?.startTime
   const endTime   = day.slots[day.slots.length - 1]?.endTime
@@ -50,7 +51,9 @@ function DayRow({ day, first, active, onHover, onOpen }) {
       <span className="min-w-0">
         <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <span className="font-display text-[17px] font-semibold leading-tight tracking-tight text-gray-900">{day.theme}</span>
-          {day.area && <span className="text-xs text-gray-400">{day.area}</span>}
+          {(date || day.area) && (
+            <span className="text-xs text-gray-400">{[date, day.area].filter(Boolean).join(' · ')}</span>
+          )}
         </span>
         {preview && (
           <span className="mt-1 block text-[13px] leading-snug text-pretty text-gray-500">
@@ -122,7 +125,7 @@ export function AreaSplit({ days }) {
   )
 }
 
-export default function TripOverview({ days, hover, onHover, onOpen, hasMap, tips, estimatedCost, interests, notes }) {
+export default function TripOverview({ days, startDate, hover, onHover, onOpen, hasMap, tips, estimatedCost, interests, notes }) {
   const timed        = days.some(day => toMinutes(day.slots[0]?.startTime) != null)
   const hasTips      = tips?.length > 0
   const hasInterests = interests?.length > 0
@@ -153,6 +156,7 @@ export default function TripOverview({ days, hover, onHover, onOpen, hasMap, tip
           <DayRow
             key={day.day}
             day={day}
+            date={dateOfDay(startDate, day.day)}
             first={i === 0}
             active={hover === day.day}
             onHover={onHover}

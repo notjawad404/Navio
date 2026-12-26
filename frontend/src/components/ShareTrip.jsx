@@ -44,7 +44,7 @@ export default function ShareTrip({ tripId, initialToken }) {
   }
 
   return (
-    <div>
+    <div className={token ? 'w-full' : ''}>
       {token ? (
         <div className="rounded-2xl border border-gray-200 bg-white p-4">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -63,7 +63,7 @@ export default function ShareTrip({ tripId, initialToken }) {
             </button>
           </div>
           <p className="mt-2.5 text-[12.5px] text-gray-500">
-            Anyone with this link can view the itinerary. Your name, email and trip notes are not shown.
+            Anyone with this link can view the itinerary. Your name, email, trip dates and notes are not shown.
           </p>
         </div>
       ) : (
