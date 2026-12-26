@@ -2,11 +2,13 @@ import { PartialType } from '@nestjs/mapped-types';
 import {
   ArrayMaxSize,
   IsArray,
+  IsISO8601,
   IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -26,6 +28,12 @@ export class CreateTripDto {
   @Min(1)
   @Max(14)
   days: number;
+
+  // null clears it
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  startDate?: string | null;
 
   @IsIn(['Budget', 'Moderate', 'Luxury'])
   budget: string;

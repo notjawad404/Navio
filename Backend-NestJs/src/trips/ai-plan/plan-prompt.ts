@@ -1,8 +1,15 @@
+import { addDays, describeDate } from '../../common/dates.js';
 import type { Trip } from '../trip.schema.js';
 
 export type PromptTrip = Pick<
   Trip,
-  'destination' | 'days' | 'budget' | 'travelStyle' | 'interests' | 'notes'
+  | 'destination'
+  | 'days'
+  | 'startDate'
+  | 'budget'
+  | 'travelStyle'
+  | 'interests'
+  | 'notes'
 >;
 
 // Canonical slot ids — the frontend maps these to a label, icon and colour
@@ -168,6 +175,17 @@ function interestRule(interests: string[]) {
      · Across the trip every interest the destination can genuinely offer gets solid, repeated coverage — none dominates and none is left out.${showcase}`;
 }
 
+function dateLines({ startDate, days }: PromptTrip) {
+  if (!startDate) return '';
+  const last = addDays(startDate, days - 1);
+  const range =
+    days === 1
+      ? describeDate(startDate)
+      : `${describeDate(startDate)} to ${describeDate(last)}`;
+  return `
+- Dates: ${range}. Day 1 is ${describeDate(startDate)}. Check each venue against its weekday closing days, and plan for the season, usual weather, daylight hours and any public holidays or festivals on these dates.`;
+}
+
 export function buildPrompt(trip: PromptTrip) {
   const interests = trip.interests || [];
 
@@ -175,7 +193,7 @@ export function buildPrompt(trip: PromptTrip) {
 
 Trip details:
 - Destination: ${trip.destination}
-- Duration: ${trip.days} days
+- Duration: ${trip.days} days${dateLines(trip)}
 - Budget level: ${trip.budget}
 - Travel style: ${trip.travelStyle}
 - Interests: ${interests.join(', ') || 'general sightseeing'}

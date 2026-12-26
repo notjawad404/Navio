@@ -4,6 +4,7 @@ import TripOverview, { AreaSplit } from './TripOverview'
 import DayEditor from './DayEditor'
 import RegenerateDay from './RegenerateDay'
 import DayTimeline, { DayGlance } from './DayTimeline'
+import { dateOfDay } from '../lib/dates'
 import { countStops, normalizeDay, slotsInPlan } from '../lib/itinerary'
 import { fromDraft, toDraft } from '../lib/itineraryEdit'
 import { tripsService, waitForAiPlan } from '../lib/trips'
@@ -23,7 +24,7 @@ const chipClass = (active, layout) =>
     active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
   }`
 
-export default function TripItinerary({ plan, tripId, interests, notes, savedVisited, generatingDay, onSaved, readOnly }) {
+export default function TripItinerary({ plan, startDate, tripId, interests, notes, savedVisited, generatingDay, onSaved, readOnly }) {
   const [draft, setDraft]        = useState(null) // edited days, null while not editing
   const [changed, setChanged]    = useState(false)
   const [openStop, setOpenStop]  = useState(null)
@@ -195,7 +196,9 @@ export default function TripItinerary({ plan, tripId, interests, notes, savedVis
               aria-current={view === day.day ? 'true' : undefined}
               className={chipClass(view === day.day, 'flex-col items-start gap-px text-left')}
             >
-              <span className="text-[10.5px] font-semibold uppercase tracking-widest opacity-65">Day {day.day}</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-widest opacity-65">
+                {['Day ' + day.day, dateOfDay(startDate, day.day)].filter(Boolean).join(' · ')}
+              </span>
               <span className="max-w-44 truncate text-[13.5px] font-medium">{day.area || day.theme}</span>
             </button>
           ))}
@@ -273,6 +276,7 @@ export default function TripItinerary({ plan, tripId, interests, notes, savedVis
           ) : current ? (
             <DayTimeline
               day={current}
+              date={dateOfDay(startDate, current.day)}
               totalDays={days.length}
               blocks={blocks}
               tripSlots={tripSlots}
@@ -289,6 +293,7 @@ export default function TripItinerary({ plan, tripId, interests, notes, savedVis
           ) : (
             <TripOverview
               days={days}
+              startDate={startDate}
               hover={hover}
               onHover={setHover}
               onOpen={go}

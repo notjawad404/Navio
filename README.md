@@ -11,6 +11,7 @@ Navio is built with React on the frontend and a NestJS API with MongoDB on the b
 ### AI itinerary generation
 
 - Plan a trip from 1 to 14 days by choosing a destination, budget, travel style and interests, with optional free-text notes
+- **Dates (optional):** pick a start date and the plan accounts for closing days, season, weather and holidays. Each day shows its date
 - **Budgets:** Budget, Moderate, Luxury
 - **Travel styles:** Cultural, Adventure, Relaxation, Romantic, Family
 - **Interests:** Food & Dining, History, Nature, Shopping, Nightlife, Museums, Beaches, Architecture, Adventure, Wellness
@@ -49,12 +50,12 @@ While a plan generates, Navio shows information about the destination from Wikip
 - All generated trips are saved to your account
 - Each trip shows its status: Itinerary ready, Generating, Generation failed or Draft
 - Filter by all trips, ready itineraries or drafts, and sort by most recent or name
-- Rename a trip
+- Rename a trip, and add, change or remove its dates
 - Delete a trip with a confirmation step and a 5-second undo
 
 ### Sharing
 
-- Create a private link that shows the itinerary to anyone who has it, without an account. Your name, email and trip notes are left out
+- Create a private link that shows the itinerary to anyone who has it, without an account. Your name, email, trip dates and notes are left out
 - Turn the link off at any time; sharing again creates a new one
 - Signed-in visitors can save a copy to their own trips
 

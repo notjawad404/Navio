@@ -106,7 +106,7 @@ export function DayGlance({ blocks }) {
 }
 
 export default function DayTimeline({
-  day, totalDays, blocks, tripSlots, filters, onToggleFilter, onClearFilters,
+  day, date, totalDays, blocks, tripSlots, filters, onToggleFilter, onClearFilters,
   visited, onToggleVisited, prevLabel, nextLabel, onPrev, onNext,
 }) {
   const keyOf  = place => stopKey(day.day, place)
@@ -120,7 +120,7 @@ export default function DayTimeline({
       <div className="flex flex-wrap items-end justify-between gap-3.5 border-b border-gray-100 px-5.5 pb-4 pt-5">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-indigo-600">
-            Day {day.day} of {totalDays}
+            Day {day.day} of {totalDays}{date && ` · ${date}`}
           </p>
           <h2 className="mt-1.5 font-display text-2xl font-semibold leading-tight tracking-tight text-pretty text-gray-900 sm:text-[27px]">
             {day.theme}

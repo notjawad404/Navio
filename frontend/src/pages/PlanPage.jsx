@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { tripsService, waitForAiPlan } from '../lib/trips'
 import { fetchDestinationInfo, correctDestination } from '../lib/destinationInfo'
+import { formatRange, today } from '../lib/dates'
 import { countStops } from '../lib/itinerary'
 import ShareTrip from '../components/ShareTrip'
 import GeneratingView from '../components/GeneratingView'
@@ -66,6 +67,7 @@ function ResultView({ plan, tripMeta, onReset, tripId, onSaved }) {
       <TripItinerary
         key={tripId}
         plan={plan}
+        startDate={tripMeta.startDate}
         tripId={tripId}
         interests={tripMeta.interests}
         notes={tripMeta.notes}
@@ -140,6 +142,7 @@ export default function PlanPage() {
     destination: '',
     name: '',
     days: 3,
+    startDate: '',
     budget: 'Moderate',
     travelStyle: 'Cultural',
     interests: [],
@@ -213,6 +216,7 @@ export default function PlanPage() {
         ...form,
         destination,
         name: form.name.trim() || `${destination} Trip`,
+        startDate: form.startDate || null,
         status: 'planning',
       }
       const trip = await canReuse(tripId)
@@ -238,7 +242,7 @@ export default function PlanPage() {
     setTried(false)
     setSpelling({ suggestion: '', keepTyped: false, correctedFrom: '' })
     checked.current = ''
-    setForm({ destination: '', name: '', days: 3, budget: 'Moderate', travelStyle: 'Cultural', interests: [], notes: '' })
+    setForm({ destination: '', name: '', days: 3, startDate: '', budget: 'Moderate', travelStyle: 'Cultural', interests: [], notes: '' })
   }
 
   if (stage === 'loading') return (
@@ -387,6 +391,23 @@ export default function PlanPage() {
               <span>One week</span>
               <span>Two weeks</span>
             </div>
+            <label className="mt-4 flex flex-col gap-1.5">
+              <span className="text-[12.5px] font-semibold text-gray-600">
+                First day <span className="font-normal text-gray-400">optional, if you know your dates</span>
+              </span>
+              <span className="flex flex-wrap items-center gap-3">
+                <input
+                  type="date"
+                  min={today()}
+                  value={form.startDate}
+                  onChange={e => set('startDate', e.target.value)}
+                  className={`h-11.5 px-3.5 ${FIELD}`}
+                />
+                {form.startDate && (
+                  <span className="text-[13px] text-gray-500">{formatRange(form.startDate, form.days)}</span>
+                )}
+              </span>
+            </label>
           </Section>
 
           <Section step={3} done title="Budget">
@@ -514,6 +535,7 @@ export default function PlanPage() {
 
             <dl className="px-5 pb-3.5">
               <SummaryRow label="Duration" value={`${form.days} ${form.days === 1 ? 'day' : 'days'}`} />
+              {form.startDate && <SummaryRow label="Dates" value={formatRange(form.startDate, form.days)} />}
               <SummaryRow label="Budget" value={`${selectedCost.value} · ${selectedCost.sign}`} />
               <SummaryRow label="Style" value={form.travelStyle} />
               <div className="pt-3">

@@ -4,6 +4,7 @@ import { tripsService, waitForAiPlan } from '../lib/trips'
 import { fetchDestinationInfo } from '../lib/destinationInfo'
 import { countStops } from '../lib/itinerary'
 import ShareTrip from '../components/ShareTrip'
+import TripDates from '../components/TripDates'
 import GeneratingView from '../components/GeneratingView'
 import TripHero from '../components/TripHero'
 import TripItinerary from '../components/TripItinerary'
@@ -61,6 +62,11 @@ export default function TripDetailPage() {
     setTrip(prev => ({ ...prev, name }))
   }
 
+  const saveDates = async startDate => {
+    await tripsService.update(tripId, { startDate })
+    setTrip(prev => ({ ...prev, startDate }))
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -112,12 +118,16 @@ export default function TripDetailPage() {
         credit={plan ? 'Itinerary generated with Google Gemini.' : undefined}
       />
 
-      {plan && <ShareTrip key={`share-${tripId}`} tripId={tripId} initialToken={trip.shareToken} />}
+      <div className="flex flex-wrap items-start gap-2.5">
+        <TripDates startDate={trip.startDate} days={trip.days} hasPlan={Boolean(plan)} onSave={saveDates} />
+        {plan && <ShareTrip key={`share-${tripId}`} tripId={tripId} initialToken={trip.shareToken} />}
+      </div>
 
       {plan ? (
         <TripItinerary
           key={tripId}
           plan={plan}
+          startDate={trip.startDate}
           tripId={tripId}
           interests={trip.interests}
           notes={trip.notes}

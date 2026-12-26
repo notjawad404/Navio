@@ -20,6 +20,9 @@ export class Trip {
   days: number;
 
   @Prop({ type: String })
+  startDate?: string | null;
+
+  @Prop({ type: String })
   budget?: string;
 
   @Prop({ type: String })
