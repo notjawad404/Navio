@@ -48,7 +48,7 @@ While a plan generates, Navio shows information about the destination from Wikip
 ### Trip management
 
 - All generated trips are saved to your account
-- Each trip shows its status: Itinerary ready, Generating, Generation failed or Draft
+- Each trip shows its status: Itinerary ready, Generating, Generation failed or Draft. Generating trips update by themselves
 - Filter by all trips, ready itineraries or drafts, and sort by most recent or name
 - Rename a trip, and add, change or remove its dates
 - Delete a trip with a confirmation step and a 5-second undo
