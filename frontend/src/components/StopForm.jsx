@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PinPicker from './PinPicker'
 import { endsBeforeStart, formatDuration } from '../lib/itineraryEdit'
 
 const LABEL = 'text-[12.5px] font-medium text-gray-600'
@@ -7,7 +8,7 @@ const INPUT = 'mt-1 w-full min-w-0 rounded-xl border border-gray-200 bg-white px
 // "9:00" is valid in a plan but not in a time input
 const forInput = time => (time ? time.padStart(5, '0') : '')
 
-export default function StopForm({ stop, onSubmit, onCancel }) {
+export default function StopForm({ stop, near, onSubmit, onCancel }) {
   const [form, setForm] = useState({
     place:       stop?.place ?? '',
     activity:    stop?.activity ?? '',
@@ -16,11 +17,13 @@ export default function StopForm({ stop, onSubmit, onCancel }) {
     endTime:     forInput(stop?.endTime),
   })
   const [keepPin, setKeepPin] = useState(false)
+  const [found, setFound]     = useState(null) // the search result picked as the new pin
 
   const set = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
 
   const place      = form.place.trim()
-  const renamed    = stop?.lat != null && place !== stop.place
+  const renamed    = stop?.lat != null && !found && place !== stop.place
+  const hasPin     = stop?.lat != null && (!renamed || keepPin)
   const wrongOrder = endsBeforeStart(form)
 
   const submit = e => {
@@ -38,6 +41,7 @@ export default function StopForm({ stop, onSubmit, onCancel }) {
         duration:  formatDuration(form),
       }),
       ...(renamed && !keepPin && { lat: undefined, lng: undefined }),
+      ...(found && { lat: found.lat, lng: found.lng }),
     })
   }
 
@@ -65,6 +69,13 @@ export default function StopForm({ stop, onSubmit, onCancel }) {
         Details
         <textarea name="description" value={form.description} onChange={set} rows={2} maxLength={2000} className={INPUT} />
       </label>
+
+      <PinPicker
+        place={place}
+        near={near}
+        pinned={found ? `Pinned: ${[found.name, found.address].filter(Boolean).join(', ')}` : hasPin && 'On the map'}
+        onPick={setFound}
+      />
 
       {renamed && (
         <label className="mt-3 flex items-center gap-2 text-[13px] text-gray-600">

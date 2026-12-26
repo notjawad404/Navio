@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { api } from '../../lib/api'
 
 const RESEND_COOLDOWN = 60
@@ -19,23 +19,13 @@ export default function ResetCode({ email, onVerified, onChangeEmail }) {
   const [error, setError] = useState('')
   const [resendSending, setResendSending] = useState(false)
   const [countdown, setCountdown] = useState(RESEND_COOLDOWN)
-  const intervalRef = useRef(null)
 
+  const waiting = countdown > 0
   useEffect(() => {
-    startCountdown()
-    return () => clearInterval(intervalRef.current)
-  }, [])
-
-  const startCountdown = () => {
-    clearInterval(intervalRef.current)
-    setCountdown(RESEND_COOLDOWN)
-    intervalRef.current = setInterval(() => {
-      setCountdown(prev => {
-        if (prev <= 1) { clearInterval(intervalRef.current); return 0 }
-        return prev - 1
-      })
-    }, 1000)
-  }
+    if (!waiting) return
+    const timer = setInterval(() => setCountdown(prev => prev - 1), 1000)
+    return () => clearInterval(timer)
+  }, [waiting])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -48,7 +38,7 @@ export default function ResetCode({ email, onVerified, onChangeEmail }) {
     setError('')
     try {
       await api.post('/auth/forgot-password', { email })
-      startCountdown()
+      setCountdown(RESEND_COOLDOWN)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -96,7 +86,7 @@ export default function ResetCode({ email, onVerified, onChangeEmail }) {
       </button>
 
       <div className="text-center text-sm">
-        {countdown > 0 ? (
+        {waiting ? (
           <span className="tabular-nums text-gray-400">
             Resend available in 0:{String(countdown).padStart(2, '0')}
           </span>

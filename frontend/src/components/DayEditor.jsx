@@ -10,6 +10,7 @@ export const NEW_STOP = 'new'
 export default function DayEditor({ days, day, openStop, onOpenStop, onChange }) {
   const number = day.day
   const stops  = stopsOf(day)
+  const near   = [...stops, ...days.flatMap(stopsOf)].find(stop => stop.lat != null)
   const slotOf = stop => day.slots.find(slot => slot.places.includes(stop)).slot
 
   const apply = next => {
@@ -38,6 +39,7 @@ export default function DayEditor({ days, day, openStop, onOpenStop, onChange })
             {openStop === stop.id ? (
               <StopForm
                 stop={stop}
+                near={near}
                 onSubmit={changes => apply(updateStop(days, number, stop.id, changes))}
                 onCancel={() => onOpenStop(null)}
               />
@@ -114,6 +116,7 @@ export default function DayEditor({ days, day, openStop, onOpenStop, onChange })
       <div className="border-t border-gray-100 px-5.5 py-4">
         {openStop === NEW_STOP ? (
           <StopForm
+            near={near}
             onSubmit={stop => apply(addStop(days, number, stop))}
             onCancel={() => onOpenStop(null)}
           />

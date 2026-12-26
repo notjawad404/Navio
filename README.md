@@ -43,6 +43,7 @@ While a plan generates, Navio shows information about the destination from Wikip
 - **Interactive maps:** see the whole trip, preview a day's route by hovering over it, or open a day for numbered pins colour-coded by time of day
 - **Visited checkmarks:** tick off stops and track progress for each day, saved to your account
 - **Editing:** reorder, change, add or remove stops and move them between days. Nothing is saved until you choose Save changes
+- **Place search:** find a stop you add or rename on the map, so it gets a pin
 - **Regenerate a day:** have AI write a new version of one day, with an optional note on what you'd like instead. The rest of the trip stays as it is
 
 ### Trip management
@@ -98,6 +99,7 @@ While a plan generates, Navio shows information about the destination from Wikip
 | [Google Gemini API](https://ai.google.dev) | Itinerary generation |
 | Wikipedia, Wikidata and Wikimedia Commons | Destination guide and spelling check |
 | [OpenStreetMap](https://www.openstreetmap.org) | Map tiles |
+| [Photon](https://photon.komoot.io) | Place search, based on OpenStreetMap. The public server is fair use only; set `PHOTON_URL` to use another |
 | [Unsplash](https://unsplash.com) | Destination photos on the landing and home pages |
 | [Google Fonts](https://fonts.google.com) | Bricolage Grotesque and Instrument Sans |
 
@@ -153,6 +155,7 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | POST | `/api/trips/{tripId}/reviews` | Yes | Add a review to a trip |
 | POST | `/api/trips/{tripId}/share` | Yes | Share a trip and get its `shareToken` |
 | DELETE | `/api/trips/{tripId}/share` | Yes | Stop sharing a trip |
+| GET | `/api/place-search?q=` | Yes | Find places by name, optionally near `lat` and `lng` |
 | GET | `/api/shared/{token}` | – | View a shared trip |
 | POST | `/api/shared/{token}/copy` | Yes | Save a copy of a shared trip |
 
@@ -193,6 +196,7 @@ Fill in `.env` before starting:
 | `FRONTEND_URL` | Yes | Frontend origin, used for redirects and CORS |
 | `GEMINI_API_KEY` | For AI plans | Gemini API key |
 | `AI_PLANS_PER_DAY` | No | AI plans each user can generate per day, 10 by default |
+| `PHOTON_URL` | No | Photon server for place search, the public one by default |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | For Google sign-in | OAuth client credentials |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | In production | Without `SMTP_HOST`, codes are printed in the API console |
 | `COOKIE_SECURE` | In production | `true` when served over HTTPS |

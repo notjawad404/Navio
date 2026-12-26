@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
-import { useAuth } from '../context/AuthContext'
+import { useState, useRef } from 'react'
+import { useAuth } from '../context/auth'
 import { api } from '../lib/api'
 import { passwordRules } from '../lib/password'
 import { PHOTO_TYPES, uploadProfileImage } from '../lib/upload'
@@ -20,8 +20,7 @@ function EyeIcon({ visible }) {
 export default function ProfilePage() {
   const { userAttrs, checking, reload } = useAuth()
 
-  const [name, setName]               = useState('')
-  const [email, setEmail]             = useState('')
+  const [name, setName]               = useState(userAttrs?.name ?? '')
   const [imageFile, setImageFile]     = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
   const [profileLoading, setProfileLoading] = useState(false)
@@ -35,13 +34,6 @@ export default function ProfilePage() {
   const [pwSuccess, setPwSuccess]   = useState('')
 
   const fileInputRef = useRef(null)
-
-  useEffect(() => {
-    if (userAttrs) {
-      setName(userAttrs.name ?? '')
-      setEmail(userAttrs.email ?? '')
-    }
-  }, [userAttrs])
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0]
@@ -57,7 +49,7 @@ export default function ProfilePage() {
     setProfileLoading(true)
     try {
       if (imageFile) await uploadProfileImage(imageFile)
-      if (name !== userAttrs?.name) await api.patch('/users/me', { name })
+      if (name !== userAttrs?.name) setName((await api.patch('/users/me', { name })).name)
 
       setProfileSuccess('Profile updated successfully.')
       await reload()
@@ -174,7 +166,7 @@ export default function ProfilePage() {
           <label className="block text-sm font-medium text-gray-700">Email</label>
           <input
             type="email"
-            value={email}
+            value={userAttrs?.email ?? ''}
             readOnly
             className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-500 outline-none"
           />

@@ -189,8 +189,9 @@ export function updateStop(days, number, id, changes) {
 
     if (updated.startTime !== stops[index].startTime) return insertStop(removeStop(day, id), updated)
 
-    // Without its pin it's a different place, so the travel times around it no longer hold
-    const moved = stops[index].lat != null && updated.lat == null
+    // With another pin, or none, it's a different place, so the travel times around it no longer hold
+    const { lat, lng } = stops[index]
+    const moved = lat != null && (updated.lat !== lat || updated.lng !== lng)
     return replaceStops(day, stops.map((stop, i) => {
       if (i === index) return moved ? withoutTravel(updated) : updated
       return moved && i === index - 1 ? withoutTravel(stop) : stop

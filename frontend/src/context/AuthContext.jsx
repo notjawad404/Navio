@@ -1,23 +1,21 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { api, SIGNED_OUT } from '../lib/api'
+import { AuthContext } from './auth'
 
-const AuthContext = createContext(null)
+const fetchUser = () => api.get('/auth/me').catch(() => null)
 
 export function AuthProvider({ children }) {
   const [userAttrs, setUserAttrs] = useState(null)
   const [checking, setChecking] = useState(true)
 
-  const loadUser = async () => {
-    try {
-      setUserAttrs(await api.get('/auth/me'))
-    } catch {
-      setUserAttrs(null)
-    } finally {
-      setChecking(false)
-    }
-  }
+  const reload = async () => setUserAttrs(await fetchUser())
 
-  useEffect(() => { loadUser() }, [])
+  useEffect(() => {
+    fetchUser().then(user => {
+      setUserAttrs(user)
+      setChecking(false)
+    })
+  }, [])
 
   useEffect(() => {
     const clearUser = () => setUserAttrs(null)
@@ -31,10 +29,8 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user: userAttrs, userAttrs, checking, signOut, reload: loadUser }}>
+    <AuthContext.Provider value={{ user: userAttrs, userAttrs, checking, signOut, reload }}>
       {children}
     </AuthContext.Provider>
   )
 }
-
-export const useAuth = () => useContext(AuthContext)
