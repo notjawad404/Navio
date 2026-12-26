@@ -6,6 +6,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { validateEnv } from './config/env.js';
+import { PlaceSearchModule } from './place-search/place-search.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { TripsModule } from './trips/trips.module.js';
@@ -28,6 +29,7 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     TripsModule,
     PlacesModule,
+    PlaceSearchModule,
     ReviewsModule,
   ],
   controllers: [AppController],
