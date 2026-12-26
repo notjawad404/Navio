@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import Logo from '../components/Logo'
+import { LegalLinks } from '../components/layout/Footer'
 
 // ── Animation helpers ────────────────────────────────────────────────────────
 
@@ -369,6 +370,7 @@ export default function LandingPage({ onGetStarted, onSignIn }) {
         <div className="page-container flex flex-col items-center justify-between gap-4 sm:flex-row">
           <Logo size={26} textClassName="text-lg" />
           <p className="text-sm text-gray-400">© 2025 Navio. Your AI-powered travel companion.</p>
+          <LegalLinks />
         </div>
       </footer>
     </div>

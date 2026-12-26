@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { tripsService, waitForAiPlan } from '../lib/trips'
 import { fetchDestinationInfo } from '../lib/destinationInfo'
 import { countStops } from '../lib/itinerary'
+import ExportTrip from '../components/ExportTrip'
 import ShareTrip from '../components/ShareTrip'
 import TripDates from '../components/TripDates'
 import GeneratingView from '../components/GeneratingView'
@@ -118,8 +119,9 @@ export default function TripDetailPage() {
         credit={plan ? 'Itinerary generated with Google Gemini.' : undefined}
       />
 
-      <div className="flex flex-wrap items-start gap-2.5">
+      <div className="flex flex-wrap items-start gap-2.5 print:hidden">
         <TripDates startDate={trip.startDate} days={trip.days} hasPlan={Boolean(plan)} onSave={saveDates} />
+        {plan && <ExportTrip trip={trip} />}
         {plan && <ShareTrip key={`share-${tripId}`} tripId={tripId} initialToken={trip.shareToken} />}
       </div>
 

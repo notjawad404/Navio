@@ -64,7 +64,7 @@ export default function TripTitle({ title, onRename }) {
           type="button"
           aria-label="Rename trip"
           onClick={() => setName(title)}
-          className="cursor-pointer text-[13px] font-medium text-indigo-600 hover:text-indigo-700"
+          className="cursor-pointer text-[13px] font-medium text-indigo-600 hover:text-indigo-700 print:hidden"
         >
           Rename
         </button>

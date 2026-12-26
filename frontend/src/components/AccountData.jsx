@@ -1,13 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../context/auth'
 import { api } from '../lib/api'
-
-function saveFile(data, filename) {
-  const url  = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-  const link = Object.assign(document.createElement('a'), { href: url, download: filename })
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
+import { saveFile } from '../lib/saveFile'
 
 export default function AccountData() {
   const { userAttrs, reload } = useAuth()
@@ -23,7 +17,8 @@ export default function AccountData() {
     setError('')
     setDownloading(true)
     try {
-      saveFile(await api.get('/account/export'), 'navio-data.json')
+      const data = await api.get('/account/export')
+      saveFile(JSON.stringify(data, null, 2), 'navio-data.json', 'application/json')
     } catch (err) {
       setError(err.message)
     } finally {

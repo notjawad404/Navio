@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useMatch, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './context/auth'
 import { AuthProvider } from './context/AuthContext'
 import LandingPage from './pages/LandingPage'
@@ -11,9 +11,11 @@ import PlanPage from './pages/PlanPage'
 import TripsPage from './pages/TripsPage'
 import TripDetailPage from './pages/TripDetailPage'
 import ProfilePage from './pages/ProfilePage'
+import PrivacyPage from './pages/PrivacyPage'
+import TermsPage from './pages/TermsPage'
 import SharedTripPage from './pages/SharedTripPage'
 
-// Google sign-in comes back to "/", so the shared trip to return to is kept here
+// Google sign-in comes back to "/", so the page to return to is kept here
 const RETURN_KEY = 'navio:returnTo'
 
 function ProtectedRoutes() {
@@ -25,7 +27,6 @@ function ProtectedRoutes() {
 
   const { pathname } = useLocation()
   const navigate     = useNavigate()
-  const onSharedTrip = useMatch('/share/:token')
 
   useEffect(() => {
     if (!user) return
@@ -35,7 +36,7 @@ function ProtectedRoutes() {
     navigate(returnTo, { replace: true })
   }, [user, navigate])
 
-  const signInFromShare = () => {
+  const signInAndReturn = () => {
     sessionStorage.setItem(RETURN_KEY, pathname)
     setAuthView('signin')
   }
@@ -63,20 +64,23 @@ function ProtectedRoutes() {
         />
       )
     }
-    if (onSharedTrip) {
-      return (
-        <Routes>
-          <Route element={<PublicLayout onSignIn={signInFromShare} />}>
-            <Route path="/share/:token" element={<SharedTripPage onSignIn={signInFromShare} />} />
-          </Route>
-        </Routes>
-      )
-    }
     return (
-      <LandingPage
-        onGetStarted={() => setAuthView('signup')}
-        onSignIn={() => setAuthView('signin')}
-      />
+      <Routes>
+        <Route element={<PublicLayout onSignIn={signInAndReturn} />}>
+          <Route path="/share/:token" element={<SharedTripPage onSignIn={signInAndReturn} />} />
+          <Route path="/privacy"      element={<PrivacyPage />} />
+          <Route path="/terms"        element={<TermsPage />} />
+        </Route>
+        <Route
+          path="*"
+          element={
+            <LandingPage
+              onGetStarted={() => setAuthView('signup')}
+              onSignIn={() => setAuthView('signin')}
+            />
+          }
+        />
+      </Routes>
     )
   }
 
@@ -89,6 +93,8 @@ function ProtectedRoutes() {
         <Route path="/trips/:tripId"  element={<TripDetailPage />} />
         <Route path="/profile"        element={<ProfilePage />} />
         <Route path="/share/:token"   element={<SharedTripPage />} />
+        <Route path="/privacy"        element={<PrivacyPage />} />
+        <Route path="/terms"          element={<TermsPage />} />
         <Route path="*"               element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
