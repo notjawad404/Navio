@@ -68,6 +68,16 @@ function GoogleIcon() {
   )
 }
 
+function LegalNotice() {
+  const linkProps = { target: '_blank', rel: 'noreferrer', className: 'underline hover:text-gray-600' }
+  return (
+    <p className="mt-6 text-center text-xs text-gray-400">
+      By creating an account, you agree to the <a href="/terms" {...linkProps}>Terms of use</a> and
+      confirm you've read the <a href="/privacy" {...linkProps}>Privacy policy</a>.
+    </p>
+  )
+}
+
 function GoogleButton() {
   return (
     <>
@@ -165,6 +175,8 @@ export default function AuthFlow({ onAuthenticated, initialScreen = 'signin', on
                 </p>
               </>
             )}
+
+            {(screen === 'signin' || screen === 'signup') && <LegalNotice />}
 
             {screen === 'confirm' && (
               <ConfirmSignUp
