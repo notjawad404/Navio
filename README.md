@@ -4,7 +4,7 @@ Navio is an AI travel planner that turns a destination and your preferences into
 
 While the plan generates in the background, Navio shows a guide to the destination with photos, key facts and practical details. Finished trips are saved to your account, where you can follow each day on a timeline and interactive map and tick off the stops you've visited.
 
-Navio is built with React on the frontend and a NestJS API with MongoDB on the backend. The API handles accounts itself, with email and password or Google sign-in.
+Navio is built with React on the frontend and a NestJS API with MongoDB on the backend. The API handles accounts itself, with email and password or Google sign-in. It first ran on a serverless AWS backend, which is [kept in this repository](#from-aws-to-nestjs).
 
 ## Features
 
@@ -91,7 +91,7 @@ While a plan generates, Navio shows information about the destination from Wikip
 | Tool | Used for |
 |---|---|
 | [NestJS 12](https://nestjs.com) | API and background plan generation |
-| [MongoDB](https://www.mongodb.com) and [Mongoose](https://mongoosejs.com) | Users, trips, places, reviews and profile photos |
+| [MongoDB](https://www.mongodb.com) and [Mongoose](https://mongoosejs.com) | Users, trips and profile photos |
 | [Passport](https://www.passportjs.org) | Google OAuth and JWT session cookie |
 | [Nodemailer](https://nodemailer.com) | Verification and password reset emails |
 | [Vitest](https://vitest.dev) and Supertest | End-to-end API tests |
@@ -122,12 +122,24 @@ Navio/
 │   │   ├── auth/           # Email + password, Google, session cookie
 │   │   ├── users/          # Profile and avatar
 │   │   ├── account/        # Data export and account deletion
-│   │   ├── trips/          # Trips and AI plan generation
-│   │   ├── places/
-│   │   └── reviews/
+│   │   ├── trips/          # Trips, sharing and AI plan generation
+│   │   └── place-search/   # Finding map pins
 │   └── test/               # End-to-end tests
-└── backend/                # Previous AWS Lambda backend, no longer used by the frontend
+└── backend/                # Original AWS serverless backend, kept for reference
 ```
+
+## From AWS to NestJS
+
+Navio's first backend was serverless on AWS. When the AWS free trial ended, I rebuilt it as a single NestJS app with MongoDB, which can run on any Node.js host and has no per-service AWS costs.
+
+| Area | Original (AWS) | Now |
+|---|---|---|
+| API | API Gateway and one Lambda function per feature | NestJS |
+| Accounts | Cognito | Email and password or Google, with a JWT session cookie |
+| Data | DynamoDB | MongoDB |
+| Profile photos | S3 with presigned uploads | MongoDB |
+
+The original code is still in [`backend/`](backend) as a record of that version. It is no longer maintained, and the app doesn't use it.
 
 ## API
 
@@ -158,8 +170,6 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | PUT | `/api/trips/{tripId}/itinerary` | Yes | Save edited days and their visited stops |
 | PUT | `/api/trips/{tripId}/visited` | Yes | Mark stops as visited or not |
 | POST | `/api/trips/{tripId}/ai-plan/days/{day}` | Yes | Regenerate one day, with optional `instructions` (returns `202`, `409` while another part is generating) |
-| POST | `/api/trips/{tripId}/places` | Yes | Add a place to a trip |
-| POST | `/api/trips/{tripId}/reviews` | Yes | Add a review to a trip |
 | POST | `/api/trips/{tripId}/share` | Yes | Share a trip and get its `shareToken` |
 | DELETE | `/api/trips/{tripId}/share` | Yes | Stop sharing a trip |
 | GET | `/api/place-search?q=` | Yes | Find places by name, optionally near `lat` and `lng` |
@@ -167,8 +177,6 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | POST | `/api/shared/{token}/copy` | Yes | Save a copy of a shared trip |
 
 The frontend starts generation with `POST /api/trips/{tripId}/ai-plan`, then polls `GET /api/trips/{tripId}` every 3 seconds until `aiPlanStatus` is `ready` or `failed`.
-
-The places and reviews endpoints are API-only and aren't used by the web app.
 
 ## Getting started
 
@@ -229,6 +237,8 @@ The tests need a MongoDB server and create their own temporary databases on it. 
 cd Backend-NestJs
 npm run test:e2e
 ```
+
+GitHub Actions runs these tests, both linters and both builds on every pull request.
 
 ### Deploy
 

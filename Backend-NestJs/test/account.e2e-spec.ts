@@ -29,14 +29,6 @@ describe('Account data (e2e)', () => {
   const createTrip = async (cookie: string): Promise<string> =>
     (await post(t, '/trips', TRIP).set('Cookie', cookie).expect(201)).body
       .tripId;
-  const addPlace = (id: string, cookie: string) =>
-    post(t, `/trips/${id}/places`, { name: 'Temple' })
-      .set('Cookie', cookie)
-      .expect(201);
-  const addReview = (id: string, cookie: string) =>
-    post(t, `/trips/${id}/reviews`, { rating: 5 })
-      .set('Cookie', cookie)
-      .expect(201);
   const remove = (cookie: string, body: object) =>
     http()
       .delete('/api/account')
@@ -55,9 +47,7 @@ describe('Account data (e2e)', () => {
     const me = await newUser();
     const other = await newUser();
     const tripId = await createTrip(me.cookie);
-    await addPlace(tripId, me.cookie);
-    const theirs = await createTrip(other.cookie);
-    await addReview(theirs, me.cookie);
+    await createTrip(other.cookie);
     await http()
       .post('/api/users/me/avatar')
       .set('Cookie', me.cookie)
@@ -77,8 +67,11 @@ describe('Account data (e2e)', () => {
     });
     expect(res.body.trips).toHaveLength(1);
     expect(res.body.trips[0]).toMatchObject({ tripId, notes: 'Window seat' });
-    expect(res.body.places).toHaveLength(1);
-    expect(res.body.reviews).toHaveLength(1);
+    expect(Object.keys(res.body).sort()).toEqual([
+      'exportedAt',
+      'profile',
+      'trips',
+    ]);
     expect(res.text).not.toMatch(/password|scrypt|googleId|sessionVersion/i);
     await http().get('/api/account/export').expect(401);
   });
@@ -86,12 +79,8 @@ describe('Account data (e2e)', () => {
   it('deletes the account and its data, leaving other users alone', async () => {
     const me = await newUser();
     const other = await newUser();
-    const mine = await createTrip(me.cookie);
+    await createTrip(me.cookie);
     const theirs = await createTrip(other.cookie);
-    await addPlace(mine, me.cookie);
-    await addReview(mine, other.cookie);
-    await addReview(theirs, me.cookie);
-    await addReview(theirs, other.cookie);
     const { id } = (
       await http().get('/api/auth/me').set('Cookie', me.cookie).expect(200)
     ).body;
@@ -101,11 +90,7 @@ describe('Account data (e2e)', () => {
 
     expect(await count('users', { email: me.email })).toBe(0);
     expect(await count('trips', { userId: id })).toBe(0);
-    expect(await count('places', { tripId: mine })).toBe(0);
-    expect(await count('reviews', { tripId: mine })).toBe(0);
-    expect(await count('reviews', { userId: id })).toBe(0);
     expect(await count('trips', { tripId: theirs })).toBe(1);
-    expect(await count('reviews', { tripId: theirs })).toBe(1);
 
     await http().get('/api/trips').set('Cookie', me.cookie).expect(401);
     await createUser(t, me.email);
