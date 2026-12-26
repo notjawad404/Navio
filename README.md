@@ -68,6 +68,8 @@ While a plan generates, Navio shows information about the destination from Wikip
 - Update your name and change or set your password
 - Changing or resetting the password signs out all other devices
 - Upload a profile photo (up to 2 MB)
+- Download your data as a JSON file
+- Delete your account with everything in it, confirmed with your password (or your email, if you only use Google)
 
 ## Tools and technologies
 
@@ -117,6 +119,7 @@ Navio/
 │   ├── src/
 │   │   ├── auth/           # Email + password, Google, session cookie
 │   │   ├── users/          # Profile and avatar
+│   │   ├── account/        # Data export and account deletion
 │   │   ├── trips/          # Trips and AI plan generation
 │   │   ├── places/
 │   │   └── reviews/
@@ -145,6 +148,8 @@ Signed-in requests carry a JWT in the httpOnly `navio_session` cookie.
 | PATCH | `/api/users/me` | Yes | Update name |
 | POST | `/api/users/me/avatar` | Yes | Upload a profile photo |
 | GET | `/api/users/{id}/avatar` | – | Get a profile photo |
+| GET | `/api/account/export` | Yes | Download the account's data |
+| DELETE | `/api/account` | Yes | Delete the account, with its `password`, or `email` if it has none |
 | GET, POST | `/api/trips` | Yes | List or create trips |
 | GET, PUT, DELETE | `/api/trips/{tripId}` | Yes | Get, update or delete a trip |
 | POST | `/api/trips/{tripId}/ai-plan` | Yes | Start plan generation (returns `202`, or `429` past the daily limit) |

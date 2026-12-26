@@ -36,5 +36,6 @@ import { MailService } from './mail.service.js';
     GoogleStrategy,
     JwtStrategy,
   ],
+  exports: [AuthService],
 })
 export class AuthModule {}
